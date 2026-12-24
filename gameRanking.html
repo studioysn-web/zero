@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>studio Y.S.N ゲームランキング</title>
   <style>
     body {
@@ -98,24 +99,69 @@
     }
 
     /* テーブル行のストライプ：輝くゴールドトーン */
-    tr:nth-child(odd) td {
-      background: rgba(255, 215, 0, 0.18);
-    }
-
-    tr:nth-child(even) td {
-      background: rgba(255, 255, 255, 0.5);
-    }
+    tr.row-odd td  { background: rgba(255, 215, 0, 0.18); }
+    tr.row-even td { background: rgba(255, 255, 255, 0.5); }
 
     /* 上位の行をさらに強力にゴールド強調 */
-    tr:nth-child(1) td {
-      background: rgba(255, 200, 0, 0.55) !important;
-      font-weight: bold;
+    tr.rank1 td { background: rgba(255, 200, 0, 0.55); font-weight: bold; }
+    tr.rank2 td { background: rgba(230, 230, 230, 0.5); }
+    tr.rank3 td { background: rgba(220, 140, 60, 0.3); }
+
+    /* PALETTE BATTLERS 用の詳細行 */
+    tr.detail-row td {
+      padding: 0 10px 10px;
+      border-bottom: 1px solid #d4af37;
     }
-    tr:nth-child(2) td {
-      background: rgba(230, 230, 230, 0.5) !important;
+    .detail-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 6px;
     }
-    tr:nth-child(3) td {
-      background: rgba(220, 140, 60, 0.3) !important;
+    .detail-item {
+      background: rgba(255, 255, 255, 0.75);
+      border-radius: 8px;
+      padding: 2px 8px;
+      font-size: 11px;
+      color: #613d00;
+      font-weight: 700;
+      text-align: left;
+    }
+    .detail-item span {
+      color: #9a7424;
+      margin-right: 4px;
+    }
+
+    .rate-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #613d00;
+    }
+    .rate-label {
+      width: 7.5em;
+      text-align: left;
+      color: #9a7424;
+    }
+    .rate-bar {
+      flex: 1;
+      height: 8px;
+      border-radius: 4px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.85);
+      box-shadow: inset 0 1px 2px rgba(130, 80, 0, 0.35);
+    }
+    .rate-bar span {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, #ffc400, #ff7a00);
+    }
+    .rate-value {
+      width: 4em;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
     }
 
     .rank-cell {
@@ -196,8 +242,17 @@
       2: "襲撃のグラットン",
       3: "怪盗スプロットのハチャメチャ大作戦",
       4: "NOVA GALAXY",
-      5: "レオンアドベンチャー"
+      5: "レオンアドベンチャー",
+      6: "PALETTE BATTLERS(秘密の迷宮)"
     };
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
 
     function formatDate(dateStr) {
       if (!dateStr) return "-";
@@ -217,21 +272,122 @@
           String(m).padStart(2, "0") + ":" +
           String(s).padStart(2, "0")
         );
+      } else if (gameId === 6) {
+        const totalSeconds = Math.floor(score / 1000);
+        const h = Math.floor(totalSeconds / 3600);
+        const m = Math.floor((totalSeconds % 3600) / 60);
+        const s = totalSeconds % 60;
+
+        return `${h}時間${m}分${s}秒`;
       }
       return score.toLocaleString() + "点";
+    }
+
+    // everything: 到達階,武器,防具,お金,かいふく,上かいふく,倒した数,イベント数,イベント消化率,マス開放率
+    // かいふく・上かいふく・イベント数は画面に表示しない
+    function parseEverything(text) {
+      if (!text) return null;
+      const parts = String(text).split(",").map(s => s.trim());
+      if (parts.length < 10) return null;
+
+      const [floor, weapon, armor, money, , , kills, , eventRate, mapRate] = parts;
+      return { floor, weapon, armor, money, kills, eventRate, mapRate };
+    }
+
+    // 割合をバー付きで表示する（値がない場合は表示しない）
+    function createRate(label, value) {
+      const num = parseFloat(value);
+      if (!Number.isFinite(num)) return "";
+      const width = Math.min(Math.max(num, 0), 100);
+
+      return `
+        <div class="rate-item">
+          <span class="rate-label">${label}</span>
+          <span class="rate-bar"><span style="width:${width}%"></span></span>
+          <span class="rate-value">${num}%</span>
+        </div>
+      `;
+    }
+
+    function createDetailRow(everything) {
+      const info = parseEverything(everything);
+      if (!info) return null;
+
+      const items = [
+        ["到達階", info.floor, "階"],
+        ["武器", info.weapon, ""],
+        ["防具", info.armor, ""],
+        ["お金", info.money, ""],
+        ["討伐数", info.kills, ""]
+      ];
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td colspan="4">
+          <div class="detail-list">
+            ${items.map(([label, value, unit]) =>
+              `<div class="detail-item"><span>${label}</span>${value === "" ? "-" : escapeHtml(value) + unit}</div>`
+            ).join("")}
+          </div>
+          ${createRate("イベント消化率", info.eventRate)}
+          ${createRate("マップ解放率", info.mapRate)}
+        </td>
+      `;
+      return tr;
+    }
+
+    // ID6の並び順: 到達階数 → 倒した数 → お金（多い順） → プレイ時間（短い順）
+    function compareGame6(a, b) {
+      const toNumber = v => Number(String(v ?? "").replace(/[^0-9.-]/g, "")) || 0;
+      const x = parseEverything(a.everything ?? a.EVERYTHING) ?? {};
+      const y = parseEverything(b.everything ?? b.EVERYTHING) ?? {};
+
+      return (
+        toNumber(y.floor) - toNumber(x.floor) ||
+        toNumber(y.kills) - toNumber(x.kills) ||
+        toNumber(y.money) - toNumber(x.money) ||
+        a.SCORE - b.SCORE
+      );
+    }
+
+    // ID6は全件を取得してから並べ替えて、上位10件を返す
+    async function fetchGame6() {
+      const pageSize = 1000;
+      let rows = [];
+
+      for (let from = 0; ; from += pageSize) {
+        const { data, error } = await supabase
+          .from("studio_ysn_table")
+          .select("*")
+          .eq("GAMEID", 6)
+          .order("ENTRYTIME", { ascending: true })
+          .range(from, from + pageSize - 1);
+
+        if (error) return { data: null, error };
+        rows = rows.concat(data);
+        if (data.length < pageSize) break;
+      }
+
+      return { data: rows.sort(compareGame6).slice(0, 10), error: null };
+    }
+
+    async function fetchRanking(gameId) {
+      if (gameId === 6) return fetchGame6();
+
+      return supabase
+        .from("studio_ysn_table")
+        .select("USERID, SCORE, ENTRYTIME")
+        .eq("GAMEID", gameId)
+        .order("SCORE", { ascending: gameId === 5 })
+        .limit(10);
     }
 
     async function loadRanking() {
       const container = document.getElementById("rankingContainer");
       container.innerHTML = "";
 
-      for (let gameId = 1; gameId <= 5; gameId++) {
-        const { data, error } = await supabase
-          .from("studio_ysn_table")
-          .select("USERID, SCORE, ENTRYTIME")
-          .eq("GAMEID", gameId)
-          .order("SCORE", { ascending: gameId === 5 })
-          .limit(10);
+      for (let gameId = 1; gameId <= 6; gameId++) {
+        const { data, error } = await fetchRanking(gameId);
 
         const block = document.createElement("div");
         block.className = "game-block";
@@ -247,7 +403,7 @@
           <tr>
             <th>順位</th>
             <th>ニックネーム</th>
-            <th>スコア</th>
+            <th>${gameId === 6 ? "プレイ時間" : "スコア"}</th>
             <th>登録日</th>
           </tr>
         `;
@@ -257,7 +413,7 @@
 
         if (error) {
           const tr = document.createElement("tr");
-          tr.innerHTML = `<td colspan="4" style="color:#b91c1c; font-weight:bold;">ERROR: ${error.message}</td>`;
+          tr.innerHTML = `<td colspan="4" style="color:#b91c1c; font-weight:bold;">ERROR: ${escapeHtml(error.message)}</td>`;
           tbody.appendChild(tr);
         } else if (!data || data.length === 0) {
           const tr = document.createElement("tr");
@@ -270,14 +426,26 @@
             if (index === 1) rankIcon = `<img src="img/gameRank/rank2.png" class="rank-icon">`;
             if (index === 2) rankIcon = `<img src="img/gameRank/rank3.png" class="rank-icon">`;
 
+            const rowClass = index < 3 ? `rank${index + 1}` : (index % 2 === 0 ? "row-odd" : "row-even");
+
             const tr = document.createElement("tr");
+            tr.className = rowClass;
             tr.innerHTML = `
               <td class="rank-cell">${rankIcon}</td>
-              <td class="name-cell">${row.USERID}</td>
+              <td class="name-cell">${escapeHtml(row.USERID)}</td>
               <td class="score-cell">${formatScore(gameId, row.SCORE)}</td>
               <td class="time-cell">${formatDate(row.ENTRYTIME)}</td>
             `;
             tbody.appendChild(tr);
+
+            if (gameId === 6) {
+              // 列名が大文字・小文字どちらでも読めるようにしています
+              const detail = createDetailRow(row.everything ?? row.EVERYTHING);
+              if (detail) {
+                detail.className = `${rowClass} detail-row`;
+                tbody.appendChild(detail);
+              }
+            }
           });
         }
 

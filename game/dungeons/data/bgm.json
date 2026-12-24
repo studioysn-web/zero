@@ -1,0 +1,19 @@
+{
+  "volume": 0.6,
+  "title": "music/opening.wav",
+  "clear": "",
+  "dead": "",
+  "floors": {
+    "1": "music/dungeon01.wav",
+    "2": "music/dungeon01.wav",
+    "3": "music/dungeon02.wav",
+    "4": "music/dungeon02.wav",
+    "5": "music/dungeon02.wav",
+    "6": "music/dungeon03.wav",
+    "7": "music/dungeon03.wav",
+    "8": "music/dungeon03.wav",
+    "9": "music/dungeon04.wav",
+    "10": "music/dungeon04.wav",
+    "*": "music/dungeon04.wav"
+  }
+}

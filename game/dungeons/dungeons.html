@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>迷宮</title>
+<style>
+:root{--g:hsl(135,100%,71%);--gd:hsl(135,50%,21%);--g2:hsl(135,60%,50%);--wf:hsl(135,70%,14%);--amber:#ffd36b;--red:#ff6b6b;--bg:#050805}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--g)}
+body{font-family:"MS Gothic","Osaka-Mono","Noto Sans Mono CJK JP","Hiragino Kaku Gothic ProN",monospace;display:flex;justify-content:center;min-height:100vh;-webkit-text-size-adjust:100%}
+#app{width:100%;max-width:560px;padding:10px 10px 24px}
+#head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--gd);padding-bottom:4px;margin-bottom:8px}
+#title{font-size:clamp(13px,4vw,18px);letter-spacing:.1em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hr{display:flex;align-items:center;gap:10px}
+#back{padding:2px 9px;font-size:14px;line-height:1.6}
+#backbox{width:min(88vw,340px);border:2px solid var(--g);background:var(--bg);padding:20px 16px 16px;text-align:center}
+#backq{font-size:18px;letter-spacing:.08em}
+#backsub{font-size:12px;color:var(--g2);margin:8px 0 16px}
+#backbox .btns{display:flex;gap:10px}
+#backbox .btns button{flex:1}
+@media(max-width:420px){#floor{font-size:13px}#hr{gap:6px}}
+body{transition:background .6s}
+#snd{padding:2px 9px;font-size:16px;line-height:1.3}
+#floor{color:var(--amber);font-size:16px}
+#view{position:relative;border:2px solid var(--g);background:#000;line-height:0}
+#cv{width:100%;height:auto;display:block}
+@keyframes shake{0%,100%{transform:translate(0,0)}15%{transform:translate(-9px,4px)}30%{transform:translate(8px,-5px)}45%{transform:translate(-7px,-3px)}60%{transform:translate(6px,4px)}75%{transform:translate(-3px,2px)}}
+#view.shake{animation:shake .38s linear}
+#mm{position:absolute;top:6px;right:6px;width:27%;height:auto;border:1px solid var(--gd)}
+#stat{margin:8px 0 6px;font-size:14px}
+.bar{height:8px;border:1px solid var(--g);margin-bottom:4px}
+.bar i{display:block;height:100%;background:var(--g)}
+.bar.low i{background:var(--red)}
+.row{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.row.sm{font-size:12px;color:var(--g2);margin-top:2px}
+#log{height:7.6em;overflow:hidden;border:1px solid var(--gd);padding:6px 8px;font-size:14px;line-height:1.25;display:flex;flex-direction:column;justify-content:flex-end}
+#log div{opacity:.55}
+#log div:last-child{opacity:1;color:#e6ffec}
+#pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px auto 6px;max-width:300px}
+#panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-top:8px}
+button{font:inherit;color:var(--g);background:transparent;border:1px solid var(--g);padding:12px 6px;font-size:15px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:active:not(:disabled){background:var(--g);color:#000}
+button:disabled{opacity:.3;cursor:default}
+#pad button{font-size:20px}
+.hint{font-size:11px;color:var(--g2);margin-top:10px;text-align:center;opacity:.8}
+#entry{margin:10px auto 0;padding:18px 14px;background:rgba(0,0,0,.85);border:2px solid #fff;border-radius:10px;text-align:center;color:#fff}
+#entry .elabel{font-size:20px;margin-bottom:10px}
+#entry .score-btn{display:block;width:220px;max-width:100%;margin:10px auto 0;padding:12px;font:inherit;font-size:20px;font-weight:bold;border:none;border-radius:6px;cursor:pointer;background:#4CAF50;color:#fff}
+#entry .score-btn.cancel{background:#d9534f}
+#entry .score-btn:disabled{opacity:.55;cursor:default}
+#entryResult{margin-top:10px;min-height:1.3em;font-size:16px;color:#ffb3b3;word-break:break-all}
+#nick{width:200px;max-width:100%;box-sizing:content-box;font:inherit;font-size:20px;color:#000;background:#fff;border:1px solid #888;padding:5px;outline:none;border-radius:2px}
+#nick::placeholder{color:#888}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:50}
+#movie{background:#000;z-index:60;inset:auto;box-sizing:border-box;border:2px solid var(--g)}   /* ゲーム窓(#view)と同じ位置・大きさに重ねる */
+#vid{width:100%;height:100%;object-fit:contain;background:#000}
+#vskip{position:absolute;right:12px;bottom:12px;background:rgba(0,0,0,.65)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="head"><span id="title"></span><span id="hr"><span id="floor"></span><button id="back" title="現実へ戻る" aria-label="現実へ戻る">戻る</button><button id="snd" aria-label="音楽のオン/オフ" title="音楽のオン/オフ">♪</button></span></div>
+  <div id="view"><canvas id="cv" width="480" height="360"></canvas><canvas id="mm" width="128" height="128"></canvas></div>
+  <div id="stat"></div>
+  <div id="log"></div>
+  <div id="entry" style="display:none">
+    <div class="elabel">名前を入力してください</div>
+    <input id="nick" maxlength="12" placeholder="12文字まで" autocomplete="off"><br>
+    <button id="regbtn" class="score-btn">この記録を登録</button>
+    <button id="cancelbtn" class="score-btn cancel">キャンセル</button>
+    <div id="entryResult"></div>
+  </div>
+  <div id="pad">
+    <button data-k="tl" title="左を向く">⟲</button><button data-k="f" title="前進">▲</button><button data-k="tr" title="右を向く">⟳</button>
+    <button data-k="sl" title="左へ平行移動">◀</button><button data-k="b" title="後退">▼</button><button data-k="sr" title="右へ平行移動">▶</button>
+  </div>
+  <div id="panel"></div>
+  <div class="hint">キー: ↑/W 前進 ・ ↓/S 後退 ・ ←→/A D 回転 ・ Q E 平行移動 ・ Enter 話す/開ける/階段 ・ 1〜9 コマンド ・ M 地図</div>
+</div>
+
+<div id="backmodal" class="modal">
+  <div id="backbox" role="dialog" aria-modal="true" aria-labelledby="backq">
+    <div id="backq">現実へ戻りますか？</div>
+    <div id="backsub">ここまでの冒険は保存されます。</div>
+    <div class="btns"><button id="back_yes">はい</button><button id="back_no">いいえ</button></div>
+  </div>
+</div>
+
+<div id="movie" class="modal">
+  <video id="vid" playsinline preload="auto"></video>
+  <button id="vskip">スキップ ▶▶</button>
+</div>
+
+<!--
+  ▼ ページごとの設定
+    迷宮の中身は data/ フォルダのJSONファイルに書きます。
+      config.json    … 題名・階数・迷路の大きさ・敵の出やすさ・ボス・商人・宝箱の数・動画・Supabase
+      enemies.json   … 階ごとの敵
+      equipment.json … 武器・防具
+      events.json    … 階ごとのイベント(NPC・宝箱・泉・罠)
+    別のページで別の迷宮にしたいときは、dataDir を変えるか、URLに ?data=dungeons/b/ を付けます。
+    (ここに書いた項目は、JSONの内容より優先されます。ふだんは空のままで大丈夫です)
+-->
+<script id="config">
+window.DUNGEON_CONFIG = {
+  dataDir: 'data/'
+  // seed: 'my-dungeon-1',   // 省略するとページのURLが種になり、ページごとに別の迷路になります
+};
+</script>
+
+<script>
+(()=>{
+'use strict';
+const INLINE=window.DUNGEON_CONFIG||{};
+const DEF={seed:null,floors:10,size:15,rate:1,title:'迷宮',chests:1,returnUrl:'../secondShop/index.html'};
+const CFG=Object.assign({},DEF);
+const qs=new URLSearchParams(location.search);
+const $=id=>document.getElementById(id);
+const HN=()=>(CFG.names&&CFG.names.herb)||'かいふく',HN2=()=>(CFG.names&&CFG.names.herb2)||'上かいふく';   // 回復アイテムの名前(config.json の names で変更可)
+const num=(x,d)=>(typeof x==='number'&&isFinite(x))?x:d;
+let SAVE='',FINAL='';
+
+// ===== データ(data/*.json)の読み込み =====
+// 読み込めなかったファイルは内蔵データで動きます(ローカルのfile://で開いたときなど)
+let DATA_DIR=String(qs.get('data')||INLINE.dataDir||'data/');
+if(/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(DATA_DIR))DATA_DIR='data/';   // 他サイトのデータは読まない
+if(!DATA_DIR.endsWith('/'))DATA_DIR+='/';
+async function getJSON(name,dir){
+  const base=dir||DATA_DIR;
+  try{
+    const r=await fetch(base+name,{cache:'no-cache'});
+    if(!r.ok)return null;
+    return await r.json();
+  }catch(e){if(window.console)console.warn('[dungeon] '+base+name+' を読み込めませんでした',e);return null;}
+}
+async function loadData(){
+  const [c,en,eq,ev,bg,sb0]=await Promise.all(['config.json','enemies.json','equipment.json','events.json','bgm.json','supabase.json'].map(n=>getJSON(n)));
+  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+  if(obj(c))Object.assign(CFG,c);
+  Object.assign(CFG,INLINE);                                   // ページ内の指定が最優先
+  if(obj(en)&&INLINE.enemies===undefined)CFG.enemies=en;
+  if(obj(ev)&&INLINE.events===undefined)CFG.events=ev;
+  if(obj(bg)&&INLINE.bgm===undefined)CFG.bgm=bg;
+  // Supabaseの接続情報: supabase.json(この迷宮のフォルダに無ければ data/ の共通のもの) → config.json の supabase の順
+  let sbj=sb0;
+  if(!obj(sbj)&&DATA_DIR!=='data/')sbj=await getJSON('supabase.json','data/');
+  if(obj(sbj)&&INLINE.supabase===undefined)CFG.supabase=sbj;
+  if(obj(eq)){
+    const cw=(Array.isArray(eq.weapons)?eq.weapons:[]).filter(x=>x&&x.n).map(x=>({n:String(x.n),a:num(+x.a,0),p:num(+x.p,0),fx:x.fx,se:x.se,shop:x.shop!==false}));
+    const ca=(Array.isArray(eq.armors)?eq.armors:[]).filter(x=>x&&x.n).map(x=>({n:String(x.n),d:num(+x.d,0),p:num(+x.p,0)}));
+    if(cw.length)WEAPONS=cw;
+    if(ca.length)ARMORS=ca;
+  }
+  if(![c,en,eq,ev,bg].some(obj))CFG._note='dataフォルダを読み込めません(内蔵データで動作中)';
+}
+function finalizeCfg(){
+  for(const k of ['seed','title'])if(qs.get(k))CFG[k]=qs.get(k);
+  for(const k of ['floors','size','rate','chests'])if(qs.get(k)!==null&&qs.get(k)!==''&&!isNaN(+qs.get(k)))CFG[k]=+qs.get(k);
+  if(!CFG.seed)CFG.seed=location.pathname||'default';
+  CFG.title=String(CFG.title||DEF.title);
+  CFG.titleLines=CFG.title.split(/\r?\n/).map(t=>t.trim()).filter(Boolean).slice(0,3);   // 改行で行を分ける
+  if(!CFG.titleLines.length)CFG.titleLines=[DEF.title];
+  CFG.titleFlat=CFG.titleLines.join(' ');
+  LINES=CFG.lines!==false;
+  CFG.returnUrl=(CFG.returnUrl===undefined||CFG.returnUrl===null)?DEF.returnUrl:String(CFG.returnUrl).trim();
+  $('back').style.display=CFG.returnUrl?'':'none';   // returnUrl を空にすると戻るボタンを出さない
+  CFG.floors=Math.max(1,Math.min(99,Math.round(num(+CFG.floors,DEF.floors))));
+  CFG.size=Math.max(9,Math.min(41,Math.round(num(+CFG.size,DEF.size))));
+  if(CFG.encounterRate!==undefined&&CFG.encounterRate!==''&&qs.get('rate')===null)CFG.rate=CFG.encounterRate;   // config.json の "rate" か "encounterRate"(どちらでも可)
+  CFG.rate=Math.max(0,Math.min(5,num(+CFG.rate,1)));
+  CFG.chests=Math.max(0,Math.min(5,Math.round(num(+CFG.chests,1))));
+  SAVE='dungeon:'+CFG.seed+':'+CFG.floors+':'+CFG.size;
+  FINAL=SAVE+':final';
+  $('title').textContent=CFG.titleLines[0];
+  document.title=CFG.titleFlat;
+}
+
+// ===== 配色(階ごとに自動。深いほど赤く、暗く、不気味に) =====
+const TH={h:135,s:100,l:71,fog:0.16,dread:0};
+const HUE_STOPS=[135,92,52,22,2];      // 浅い階→深い階: 緑→黄緑→琥珀→橙→赤
+let flick=1;
+let LINES=true;   // 輪郭線(config.json の "lines": false で消せます)
+function themeFor(f){
+  const t=Math.min(1,Math.max(0,(f-1)/Math.max(1,CFG.floors-1)));
+  const q=t*(HUE_STOPS.length-1),i=Math.min(HUE_STOPS.length-2,Math.floor(q)),u=q-i;
+  const h=HUE_STOPS[i]+(HUE_STOPS[i+1]-HUE_STOPS[i])*u;
+  const o=(CFG.themes&&CFG.themes[f])||{};   // config.json の themes で階ごとに上書きもできる
+  return {h:num(o.h,h),s:num(o.s,100-8*t),l:num(o.l,72-8*t),fog:num(o.fog,0.16+0.05*t),dread:t};
+}
+function applyTheme(f){
+  Object.assign(TH,themeFor(f));
+  const {h,s,l,dread}=TH;
+  TH.fg='hsl('+h+','+s+'%,'+l+'%)';
+  TH.mid='hsl('+h+','+Math.round(s*.6)+'%,'+Math.round(l*.7)+'%)';
+  TH.dim='hsl('+h+','+Math.round(s*.5)+'%,'+Math.round(l*.3)+'%)';
+  TH.wall='hsl('+h+','+Math.round(s*.7)+'%,'+(14-4*dread).toFixed(1)+'%)';
+  TH.floor='hsl('+h+','+Math.round(s*.65)+'%,'+Math.round(l*.65)+'%)';
+  const r=document.documentElement.style;
+  r.setProperty('--g',TH.fg);r.setProperty('--gd',TH.dim);r.setProperty('--g2',TH.mid);r.setProperty('--wf',TH.wall);
+  r.setProperty('--bg','hsl('+h+','+Math.round(40*dread)+'%,'+(2+2*dread).toFixed(1)+'%)');
+}
+
+// ===== 乱数(シード付き) =====
+function hash(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19;}
+  return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return(h^=h>>>16)>>>0;};}
+function mkrng(s){let a=hash(s)();return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+const DX=[0,1,0,-1],DY=[-1,0,1,0],DIRN=['北','東','南','西'];
+
+// ===== 迷路生成 =====
+function genFloor(f){
+  const r=mkrng(CFG.seed+'#'+f);
+  let n=CFG.size+(f-1);if(n>41)n=41;if(n%2===0)n++;
+  const g=Array.from({length:n},()=>Array(n).fill(1));
+  const stack=[[1,1]];g[1][1]=0;
+  while(stack.length){
+    const [x,y]=stack[stack.length-1];
+    const nb=[];
+    for(let d=0;d<4;d++){const nx=x+DX[d]*2,ny=y+DY[d]*2;if(nx>0&&ny>0&&nx<n-1&&ny<n-1&&g[ny][nx])nb.push(d);}
+    if(!nb.length){stack.pop();continue;}
+    const d=nb[Math.floor(r()*nb.length)];
+    g[y+DY[d]][x+DX[d]]=0;g[y+DY[d]*2][x+DX[d]*2]=0;stack.push([x+DX[d]*2,y+DY[d]*2]);
+  }
+  // 行き止まりだけだと単調なので、壁をいくつか抜いて周回路を作る
+  let loops=Math.floor(n*n/20);
+  for(let i=0;i<n*n&&loops>0;i++){
+    const x=1+Math.floor(r()*(n-2)),y=1+Math.floor(r()*(n-2));
+    if(!g[y][x])continue;
+    const hor=(x%2===0&&y%2===1),ver=(x%2===1&&y%2===0);
+    if(hor&&!g[y][x-1]&&!g[y][x+1]){g[y][x]=0;loops--;}
+    else if(ver&&!g[y-1][x]&&!g[y+1][x]){g[y][x]=0;loops--;}
+  }
+  // 入口からの距離
+  const dist=Array.from({length:n},()=>Array(n).fill(-1));
+  dist[1][1]=0;const qu=[[1,1]];let far=[1,1],maxd=0;
+  for(let i=0;i<qu.length;i++){
+    const [x,y]=qu[i];
+    for(let d=0;d<4;d++){
+      const nx=x+DX[d],ny=y+DY[d];
+      if(!g[ny][nx]&&dist[ny][nx]<0){
+        dist[ny][nx]=dist[y][x]+1;qu.push([nx,ny]);
+        if(dist[ny][nx]>maxd){maxd=dist[ny][nx];far=[nx,ny];}
+      }
+    }
+  }
+  const openN=(x,y)=>[0,1,2,3].filter(d=>!g[y+DY[d]][x+DX[d]]).length;
+  const inMid=([x,y])=>dist[y][x]>=maxd*0.25&&dist[y][x]<=maxd*0.8;
+  let c=qu.filter(p=>inMid(p)&&openN(p[0],p[1])===1&&!(p[0]===far[0]&&p[1]===far[1]));
+  if(!c.length)c=qu.filter(p=>inMid(p)&&!(p[0]===far[0]&&p[1]===far[1]));
+  if(!c.length)c=[qu[Math.min(1,qu.length-1)]];
+  const sh=c[Math.floor(r()*c.length)];
+  const sp={};sp[far[0]+','+far[1]]='D';sp[sh[0]+','+sh[1]]='S';
+  if(f>1)sp['1,1']='U';   // 上り階段(前の階へ戻れる)
+  let sd=0;for(let d=0;d<4;d++){if(!g[1+DY[d]][1+DX[d]]){sd=d;break;}}
+
+  // イベント・宝箱の配置(種が同じなら毎回同じ場所・同じ中身)
+  const used=new Set(Object.keys(sp));used.add('1,1');
+  const pool=qu.filter(([x,y])=>!used.has(x+','+y)&&dist[y][x]>=3);
+  const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));const t=a[i];a[i]=a[j];a[j]=t;}return a;};
+  const dead=shuf(pool.filter(([x,y])=>openN(x,y)===1)),rest=shuf(pool.filter(([x,y])=>openN(x,y)!==1));
+  const ev={};
+  const put=(def,wantRest)=>{
+    const from=wantRest?(rest.length?rest:dead):(dead.length?dead:rest);
+    const p=from.shift();if(p)ev[p[0]+','+p[1]]=def;
+  };
+  const E=CFG.events||{};
+  const L=E[f]||E['*'];
+  (Array.isArray(L)?L:[]).forEach((d0,di)=>{
+    if(!d0||typeof d0!=='object')return;
+    if(d0.rare!==undefined){   // ごくまれに出るイベント: 新しく始めるたびに抽選し、結果はセーブに残す
+      st.rare=st.rare||{};const rk=f+':'+di;
+      if(st.rare[rk]===undefined)st.rare[rk]=Math.random()<num(d0.rare,0)?1:0;
+      if(!st.rare[rk])return;
+    }
+    const d=Object.assign({},d0);d.type=d.type||'npc';
+    if(Array.isArray(d.gold)&&d.gold.length>=2){const a=+d.gold[0],b=+d.gold[1];d.gold=a+Math.floor(r()*(b-a+1));}
+    put(d,d.type==='trap');
+  });
+  for(let i=0;i<CFG.chests;i++){
+    const gold=Math.round((12+f*14)*(0.7+r()*0.6));
+    const herb=r()<0.3?1:0,herb2=r()<0.08?1:0;
+    put({type:'chest',gold,herb,herb2},false);
+  }
+  return {n,g,sp,ev,start:{x:1,y:1,dir:sd}};
+}
+
+// ===== データ =====
+let WEAPONS=[
+  {n:'すで',a:0,p:0,fx:'punch'},{n:'アルトソード',a:4,p:50,fx:'slash'},{n:'アレサアックス',a:9,p:160,fx:'wound'},
+  {n:'さくら剣',a:12,p:300,fx:'sakura',shop:false},{n:'ノヴァスピア',a:16,p:400,fx:'thrust'},{n:'マーブルアロー',a:21,p:650,fx:'arrows'},
+  {n:'ストロベリーロング',a:26,p:900,fx:'red'},{n:'ヴァルカソード',a:33,p:1350,fx:'cleave'},{n:'アメノハバキリ',a:40,p:1800,fx:'blue'},{n:'SAW SWORD',a:48,p:4000,fx:'saw',shop:false}];
+let ARMORS=[
+  {n:'はだか',d:0,p:0},{n:'革の鎧',d:3,p:40},{n:'鎖かたびら',d:7,p:140},{n:'鋼の鎧',d:12,p:350},{n:'ミスリルの鎧',d:17,p:600},
+  {n:'竜鱗の鎧',d:23,p:950},{n:'聖なる鎧',d:30,p:1600},{n:'オリハルコンの鎧',d:36,p:2600}];
+const ENEMIES=[
+  [['スライム','🟢'],['コウモリ','🦇'],['ネズミ','🐀'],['クモ','🕷️']],
+  [['ゴブリン','👺'],['ガイコツ','💀'],['ヘビ','🐍'],['オオカミ','🐺']],
+  [['ゾンビ','🧟'],['ゴースト','👻'],['サソリ','🦂'],['オーガ','👹']],
+  [['ガーゴイル','🗿'],['ドラゴン','🐉'],['デーモン','😈'],['リッチ','☠️']]];
+const SHOP_DEF={n:'商人',e:'🧙',lines:['いらっしゃい。何にする？']};
+const EVICON={npc:'🧑',chest:'🧰',spring:'⛲'};
+const EVLABEL={npc:'話しかける',chest:'宝箱を開ける',spring:'泉に触れる'};
+const EVCOLOR={npc:'#ff9bd8',chest:'#ffb347',spring:'#9b8cff'};
+function shopDef(f){
+  return Object.assign({},SHOP_DEF,CFG.shop||{},(CFG.shops&&CFG.shops[f])||{});
+}
+
+// ===== 状態 =====
+let map,st;
+const fresh=()=>({floor:1,x:1,y:1,dir:0,hp:40,maxhp:40,gold:30,wp:0,ar:0,herb:2,herb2:0,fruit:0,
+  steps:0,time:0,enc:0,kills:0,earned:0,maxFloor:1,seen:{},done:{},vid:{},fight:0,cur:null,
+  mode:'explore',enemy:null,log:[],rec:null});
+const atk=()=>6+WEAPONS[st.wp].a;
+const def=()=>ARMORS[st.ar].d;
+const tile=(x,y)=>(x<0||y<0||x>=map.n||y>=map.n)?1:map.g[y][x];
+const here=()=>map.sp[st.x+','+st.y];
+function evAt(x,y){
+  const e=map.ev&&map.ev[x+','+y];if(!e)return null;
+  if(e.once!==false&&st.done[st.floor+':'+x+','+y])return null;
+  return e;
+}
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+let showMap=true,flash=0,titleMsg='',busy=false;
+
+function loadFloor(f,keep){
+  map=genFloor(f);st.floor=f;if(f>(st.maxFloor||1))st.maxFloor=f;applyTheme(f);
+  if(!keep){st.x=1;st.y=1;st.dir=map.start.dir;}
+  if(!st.seen[f]||st.seen[f].length!==map.n*map.n)st.seen[f]=new Uint8Array(map.n*map.n);
+  try{preloadBgmFor(f);}catch(e){}
+}
+function save(){
+  try{
+    const o=Object.assign({},st,{enemy:null,log:[],rec:null,cur:null,mode:'explore'});
+    o.seen={};for(const k in st.seen)o.seen[k]=Array.from(st.seen[k]).join('');
+    localStorage.setItem(SAVE,JSON.stringify(o));
+  }catch(e){}
+}
+function load(){
+  try{
+    const s=localStorage.getItem(SAVE);if(!s)return false;
+    const o=JSON.parse(s);st=Object.assign(fresh(),o);
+    const seen={};for(const k in o.seen)seen[k]=Uint8Array.from(o.seen[k].split('').map(Number));
+    st.seen=seen;st.enemy=null;st.log=[];st.rec=null;st.cur=null;st.mode='explore';
+    loadFloor(st.floor,true);
+    if(tile(st.x,st.y)){st.x=1;st.y=1;}
+    return true;
+  }catch(e){return false;}
+}
+function log(s){st.log.push(s);if(st.log.length>40)st.log.shift();}
+
+// ===== 描画(一人称ワイヤーフレーム) =====
+const cv=$('cv'),ctx=cv.getContext('2d'),mm=$('mm'),mctx=mm.getContext('2d');
+const W=480,H=360,CX=240,CY=180,F=300,MAXD=5;
+const P=(x,y,z)=>[CX+x*F/z,CY+y*F/z];
+function poly(pts,fill,stroke){
+  ctx.beginPath();
+  pts.forEach(([x,y,z],i)=>{const [sx,sy]=P(x,y,z);i?ctx.lineTo(sx,sy):ctx.moveTo(sx,sy);});
+  const ln=LINES&&stroke;   // 線オフのときは、継ぎ目を消すために面と同じ色の細い縁だけ引く
+  ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=ln?stroke:fill;ctx.lineWidth=ln?2:1;ctx.stroke();
+}
+function scan(){
+  const fx=DX[st.dir],fy=DY[st.dir],l=(st.dir+3)%4,r=(st.dir+1)%4;
+  const seen=st.seen[st.floor];
+  const mark=(x,y)=>{if(x>=0&&y>=0&&x<map.n&&y<map.n)seen[y*map.n+x]=1;};
+  let D=0;mark(st.x,st.y);
+  for(;;){
+    const x=st.x+fx*D,y=st.y+fy*D;
+    mark(x+DX[l],y+DY[l]);mark(x+DX[r],y+DY[r]);
+    if(D>=MAXD)break;
+    mark(x+fx,y+fy);
+    if(tile(x+fx,y+fy))break;
+    D++;
+  }
+  return D;
+}
+const imgCache={};
+function isImg(s){return /^(https?:|data:|\.{0,2}\/)|\.(png|jpe?g|gif|webp|avif|bmp|svg)(\?.*)?$/i.test(String(s));}
+function getImg(src){let i=imgCache[src];if(!i){i=imgCache[src]=new Image();i.onload=()=>{if(st)render();};i.onerror=()=>{if(st)render();};i.src=src;}return i;}
+// 敵・商人・イベントの見た目: img(画像のパス)があればそれ、読み込めなければ e(絵文字)。e に画像のパスを書いてもよい
+function faceOf(o,def){
+  if(o&&o.img){const im=getImg(String(o.img));if(!(im.complete&&!im.naturalWidth))return String(o.img);}
+  const e=o&&o.e;
+  if(e&&isImg(e)){const im=getImg(String(e));if(im.complete&&!im.naturalWidth)return def||'🧑';}   // e の画像が無い/壊れているときは代わりの絵文字
+  return e||def||'👾';
+}
+function preloadImages(){   // 戦闘や会話で画像が遅れて出ないよう、設定にある画像を先に読んでおく
+  const seen=new Set(),add=o=>{if(!o||typeof o!=='object')return;for(const k of ['img','e'])if(typeof o[k]==='string'&&(k==='img'||isImg(o[k])))seen.add(o[k]);add(o.battle);add(o.next);};
+  const walk=v=>{if(Array.isArray(v))v.forEach(x=>Array.isArray(x)?0:add(x));else if(v&&typeof v==='object')Object.values(v).forEach(walk);};
+  walk(CFG.enemies);walk(CFG.events);add(CFG.boss);add(CFG.player);add(CFG.shop);walk(CFG.shops);
+  seen.forEach(src=>getImg(src));
+}
+const EMOJI='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif';
+// 廊下に立つキャラ(商人・NPC・宝箱など)
+function sprite(src,d,scale,yoff){
+  const z=d+1,h=F*scale/z,[sx,sy]=P(0,yoff,z);
+  ctx.save();ctx.globalAlpha=Math.max(0.35,1-d*0.15);
+  if(isImg(src)){
+    const im=getImg(src);
+    if(im.complete&&im.naturalWidth){const w=im.naturalWidth*h/im.naturalHeight;ctx.drawImage(im,sx-w/2,sy-h/2,w,h);}
+  }else{
+    ctx.font=Math.round(h*0.85)+'px '+EMOJI;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';
+    ctx.fillText(src,sx,sy);
+  }
+  ctx.restore();
+}
+function marker(d,sp,hideGlyph){
+  const z1=d+0.75,z2=d+1.25;
+  const col=sp==='D'?'#ffd36b':sp==='U'?'#c9a6ff':'#6bd3ff';
+  poly([[-.3,.5,z1],[.3,.5,z1],[.3,.5,z2],[-.3,.5,z2]],col+'55',col);
+  if((sp==='D'||sp==='U')&&!hideGlyph){
+    const [sx,sy]=P(0,0.05,d+1);
+    ctx.fillStyle=col;ctx.font='bold '+Math.round(F*0.5/(d+1))+'px monospace';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(sp==='U'?'▲':(st.floor===CFG.floors?'☠':'▼'),sx,sy);
+  }
+}
+function drawView(){
+  const D=scan();
+  const fx=DX[st.dir],fy=DY[st.dir],l=(st.dir+3)%4,r=(st.dir+1)%4;
+  const k=d=>Math.max(0.34,1-d*TH.fog)*flick;
+  const dr=TH.dread,SAT=Math.round(TH.s*.6);
+  // 面の明るさ: 横の壁 > 正面の壁 > 床 > 天井。距離で暗くなり、1マスごとに明暗を交互にして奥行きを出す
+  const L_SIDE=34-3*dr,L_FRONT=27-2*dr,L_FLOOR=21-2*dr,L_CEIL=9-1*dr;
+  const col=(L,d,par)=>'hsl('+TH.h+','+SAT+'%,'+Math.max(1.5,L*k(d)+(par||0)).toFixed(1)+'%)';
+  const lineC=d=>'hsl('+TH.h+','+TH.s+'%,'+(TH.l*k(d)).toFixed(1)+'%)';
+  ctx.fillStyle=col(L_CEIL,6,0);ctx.fillRect(0,0,W,CY);
+  ctx.fillStyle=col(L_FLOOR,6,0);ctx.fillRect(0,CY,W,H-CY);
+  if(tile(st.x+fx*(D+1),st.y+fy*(D+1))){
+    const z=D+1.5,par=((st.x+fx*(D+1)+st.y+fy*(D+1))&1)?1.5:-1;
+    poly([[-.5,-.5,z],[.5,-.5,z],[.5,.5,z],[-.5,.5,z]],col(L_FRONT,D+1,par),lineC(D+1));
+  }
+  for(let d=D;d>=0;d--){
+    const cx0=st.x+fx*d,cy0=st.y+fy*d;
+    const z1=d+0.5,z2=d+1.5,par=((cx0+cy0)&1)?2:-1.5;
+    poly([[-.5,.5,z1],[.5,.5,z1],[.5,.5,z2],[-.5,.5,z2]],col(L_FLOOR,d,par));      // 床
+    poly([[-.5,-.5,z1],[.5,-.5,z1],[.5,-.5,z2],[-.5,-.5,z2]],col(L_CEIL,d,par*.5)); // 天井
+    const sp=map.sp[cx0+','+cy0];
+    const close=d===0&&(st.mode==='event'||st.mode==='shop'||st.mode==='battle');   // 会話・戦闘中は足元の人物/☠を描かない(アップの絵とダブるため)
+    if(sp)marker(d,sp,close||(sp==='U'&&d===0));   // 上り階段の▲は、立っているマスでは出さない(視界をふさぐため)
+    if(close){/* アップで表示するので廊下の絵は省く */}
+    else if(sp==='S')sprite(faceOf(shopDef(st.floor)),d,0.8,0.1);
+    else{
+      const ev=evAt(cx0,cy0);
+      if(ev&&ev.type!=='trap'){
+        const small=(ev.type==='chest'||ev.type==='spring');
+        sprite(faceOf(ev,EVICON[ev.type]||'❓'),d,small?0.45:0.8,small?0.25:0.1);
+      }
+    }
+    for(const s of [-1,1]){
+      const sd=s<0?l:r,sx=cx0+DX[sd],sy=cy0+DY[sd];
+      if(tile(sx,sy)){
+        poly([[s*.5,-.5,z1],[s*.5,-.5,z2],[s*.5,.5,z2],[s*.5,.5,z1]],col(L_SIDE,d,par),lineC(d));
+      }else{
+        // 横に開いた通路の床と天井
+        poly([[s*.5,.5,z1],[s*1.5,.5,z1],[s*1.5,.5,z2],[s*.5,.5,z2]],col(L_FLOOR,d,-par));
+        poly([[s*.5,-.5,z1],[s*1.5,-.5,z1],[s*1.5,-.5,z2],[s*.5,-.5,z2]],col(L_CEIL,d,-par*.5));
+        if(tile(sx+fx,sy+fy))poly([[s*.5,-.5,z2],[s*1.5,-.5,z2],[s*1.5,.5,z2],[s*.5,.5,z2]],col(L_FRONT,d+1,-par),lineC(d+1));
+      }
+    }
+  }
+  if(TH.dread>0){
+    const gr=ctx.createRadialGradient(CX,CY,60,CX,CY,300);
+    gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,'+(0.12+0.28*TH.dread).toFixed(2)+')');
+    ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
+  }
+  ctx.fillStyle=TH.fg;ctx.font='14px monospace';ctx.textAlign='left';ctx.textBaseline='top';
+  ctx.fillText(DIRN[st.dir]+'  ('+st.x+','+st.y+')',8,6);
+}
+// 大きく表示するキャラ(敵・商人・NPC)
+function drawBig(src,x,y,size){
+  if(isImg(src)){
+    const im=getImg(src);
+    if(im.complete&&im.naturalWidth){
+      const s=Math.min(180/im.naturalWidth,150/im.naturalHeight),w=im.naturalWidth*s,h=im.naturalHeight*s;
+      ctx.drawImage(im,x-w/2,y-h/2,w,h);
+    }
+  }else{
+    ctx.font=size+'px '+EMOJI;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle='#fff';ctx.fillText(src,x,y);
+  }
+}
+function drawEnemy(){
+  const e=st.enemy;
+  ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,W,H);
+  const wt=wfx?Date.now()-wfx.t0:-1;
+  if(wfx&&flashOn(wfx.type,wt)){try{ctx.filter='brightness(6) saturate(0)';}catch(_){}}
+  let jx=0,jy=0;   // 攻撃を受けた瞬間のゆれ
+  if(wfx&&wt<260){const amp=wfx.type==='saw'?9:wfx.type==='punch'?8:4,fr=Math.floor(wt/33);jx=(prand(fr,1)-.5)*amp;jy=(prand(fr,2)-.5)*amp;}
+  if(wfx&&wfx.type==='cleave'&&wt>=0&&wt<FXDUR.cleave){   // 一刀両断: 敵が左右に割れて、また戻る
+    const pp=wt/FXDUR.cleave,gap=pp<.18?0:Math.sin(Math.min(1,(pp-.18)/.62)*Math.PI)*15,src=faceOf(e);
+    for(const sd of[-1,1]){ctx.save();ctx.beginPath();if(sd<0)ctx.rect(0,0,CX,H);else ctx.rect(CX,0,W-CX,H);ctx.clip();
+      drawBig(src,CX+sd*gap,CY-10+Math.abs(gap)*.3,120);ctx.restore();}
+  }else drawBig(faceOf(e),CX+jx,CY-10+jy,120);
+  try{ctx.filter='none';}catch(_){}
+  if(wfx)drawWeaponFx(wfx.type,wt);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='bold 20px monospace';ctx.fillStyle=e.boss?'#ff6b6b':TH.fg;
+  ctx.fillText(e.n,CX,CY+70);
+  const bw=200,bx=CX-bw/2,by=CY+90;
+  ctx.strokeStyle=TH.fg;ctx.lineWidth=2;ctx.strokeRect(bx,by,bw,10);
+  ctx.fillStyle=e.boss?'#ff6b6b':TH.fg;ctx.fillRect(bx+2,by+2,Math.max(0,(bw-4)*e.hp/e.maxhp),6);
+}
+function wrapText(s,n){const out=[];s=String(s||'');for(let i=0;i<s.length;i+=n)out.push(s.slice(i,i+n));return out;}
+function drawTalk(c,text){
+  ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,W,H);
+  if(!c.noface)drawBig(faceOf(c,'🧑'),CX,CY-50,100);
+  const bx=14,by=H-112,bw=W-28,bh=100;
+  ctx.fillStyle='rgba(0,0,0,.88)';ctx.fillRect(bx,by,bw,bh);
+  ctx.strokeStyle=TH.fg;ctx.lineWidth=2;ctx.strokeRect(bx,by,bw,bh);
+  ctx.textAlign='left';ctx.textBaseline='top';
+  if(c.n){ctx.fillStyle='#ffd36b';ctx.font='bold 15px monospace';ctx.fillText(c.n,bx+12,by+8);}
+  ctx.fillStyle='#e6ffec';ctx.font='17px monospace';
+  wrapText(text,24).slice(0,3).forEach((t,i)=>ctx.fillText(t,bx+12,by+31+i*22));
+}
+function drawTitle(){
+  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle=TH.dim;ctx.lineWidth=2;ctx.strokeRect(20,20,W-40,H-40);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  const T=CFG.titleLines,fit=(t,size)=>{let z=size;for(;z>12;z-=2){ctx.font='bold '+z+'px monospace';if(ctx.measureText(t).width<=W-70)break;}ctx.font='bold '+z+'px monospace';};
+  T.forEach((t,i)=>{ctx.fillStyle=i===0?TH.fg:TH.mid;fit(t,i===0?42:26);ctx.fillText(t,CX,i===0?92:140+(i-1)*38);});
+  const yb=T.length>1?140+(T.length-2)*38:92;
+  ctx.fillStyle='#ffd36b';ctx.font='18px monospace';ctx.fillText('地下'+CFG.floors+'階',CX,yb+62);
+  ctx.fillStyle=TH.mid;ctx.font='14px monospace';ctx.fillText('最下層を目指せ',CX,yb+95);
+  if(CFG._note){ctx.fillStyle=TH.dim;ctx.font='12px monospace';ctx.fillText(CFG._note,CX,H-40);}
+  if(titleMsg){ctx.fillStyle='#e6ffec';ctx.fillText(titleMsg,CX,290);}
+}
+function drawResult(r){
+  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  const clear=r.result==='clear';
+  ctx.fillStyle=clear?'#ffd36b':'#ff6b6b';ctx.font='bold 44px monospace';
+  ctx.fillText(clear?'踏破！':'力尽きた…',CX,58);
+  ctx.fillStyle=TH.fg;ctx.font='17px monospace';
+  const L=['到達 B'+r.floor_reached+'F / B'+r.total_floors+'F','所要時間 '+fmtTime(r.play_seconds||0),'撃破数 '+r.kills,'稼いだお金 '+r.gold_earned+'G','武器 '+r.weapon,'防具 '+r.armor,'イベント消化率 '+(r.event_rate===undefined?'-':r.event_rate+'%'),'マス開放率 '+(r.explore_rate===undefined?'-':r.explore_rate+'%')];
+  L.forEach((t,i)=>ctx.fillText(t,CX,104+i*29));
+}
+function drawMini(){
+  mm.style.display=showMap?'block':'none';
+  if(!showMap)return;
+  const n=map.n,ts=128/n,seen=st.seen[st.floor];
+  mctx.fillStyle='rgba(0,0,0,.85)';mctx.fillRect(0,0,128,128);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    if(!seen[y*n+x])continue;
+    const sp=map.sp[x+','+y];
+    mctx.fillStyle=map.g[y][x]?'hsl('+TH.h+',45%,24%)':(sp==='D'?'#ffd36b':sp==='U'?'#c9a6ff':sp==='S'?'#6bd3ff':'hsl('+TH.h+',65%,62%)');   // 深い階でも見えるよう明るさは固定
+    mctx.fillRect(x*ts,y*ts,Math.ceil(ts),Math.ceil(ts));
+  }
+  for(const key in map.ev){
+    const [x,y]=key.split(',').map(Number);
+    if(!seen[y*n+x])continue;
+    const ev=evAt(x,y);if(!ev||ev.type==='trap')continue;
+    mctx.fillStyle=EVCOLOR[ev.type]||'#ff9bd8';
+    mctx.fillRect(x*ts,y*ts,Math.ceil(ts),Math.ceil(ts));
+  }
+  mctx.save();mctx.translate((st.x+.5)*ts,(st.y+.5)*ts);mctx.rotate(st.dir*Math.PI/2);
+  mctx.fillStyle='#fff';const a=Math.max(ts*.8,3);
+  mctx.beginPath();mctx.moveTo(0,-a);mctx.lineTo(a*.7,a*.7);mctx.lineTo(-a*.7,a*.7);mctx.closePath();mctx.fill();
+  mctx.restore();
+}
+function render(canvasOnly){
+  const m=st.mode,inGame=(m==='explore'||m==='battle'||m==='shop'||m==='event');
+  const lastLine=st.log[st.log.length-1]||'';
+  if(m==='title')drawTitle();
+  else if(m==='entry')drawResult(st.rec);
+  else{
+    drawView();
+    if(m==='battle'&&st.enemy)drawEnemy();
+    else if(m==='shop')drawTalk(shopDef(st.floor),lastLine);
+    else if(m==='event'&&st.cur){const ev=st.cur.ev;drawTalk((st.cur.who&&st.cur.who[st.cur.i])?heroOf():speakerAt(ev),lastLine);}
+    if(flash){ctx.fillStyle='rgba(255,40,40,.35)';ctx.fillRect(0,0,W,H);}
+  }
+  if(inGame)drawMini();else mm.style.display='none';
+  if(canvasOnly)return;
+  $('floor').textContent=inGame?'B'+st.floor+'F / B'+CFG.floors+'F':'';
+  $('stat').style.display=inGame?'':'none';
+  $('entry').style.display=m==='entry'?'block':'none';
+  $('log').style.display=m==='title'?'none':'';
+  if(inGame){
+    const pct=Math.max(0,st.hp/st.maxhp*100);
+    $('stat').innerHTML='<div class="bar'+(pct<30?' low':'')+'"><i style="width:'+pct+'%"></i></div>'+
+      '<div class="row"><span>HP '+st.hp+'/'+st.maxhp+'</span><span>G '+st.gold+'</span><span>ATK '+atk()+'</span><span>DEF '+def()+'</span></div>'+
+      '<div class="row sm"><span>'+WEAPONS[st.wp].n+'</span><span>'+ARMORS[st.ar].n+'</span><span>'+HN()+'×'+st.herb+' '+HN2()+'×'+st.herb2+'</span></div>';
+  }
+  $('log').innerHTML=st.log.slice(-6).map(s=>'<div>'+String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</div>').join('');
+  $('pad').style.display=m==='explore'?'grid':'none';
+  syncBgm();
+}
+function doFlash(){flash=1;render();setTimeout(()=>{flash=0;render();},130);}
+
+// ===== 戦闘エフェクト/効果音 =====
+// 効果音は標準では内蔵の合成音(ファイル不要)。bgm.json の "se" でファイルに差し替えできます:
+//   "se":{"attack":"music/slash.wav","hit":"music/dogaa.wav"}
+let wfx=null,fxLock=false,AC=null;
+// 武器ごとの攻撃エフェクト(equipment.json の各武器の "fx")と、その長さ(ms)
+const FXDUR={punch:380,slash:380,wound:460,sakura:900,thrust:400,arrows:720,red:440,blue:420,saw:640,cleave:480};
+const FXNAME={'すで':'punch','アルトソード':'slash','アレサアックス':'wound','さくら剣':'sakura','ノヴァスピア':'thrust','マーブルアロー':'arrows','ストロベリーロング':'red','ヴァルカソード':'cleave','アメノハバキリ':'blue','SAW SWORD':'saw'};
+const curFx=()=>{const w=WEAPONS[st.wp]||{};return FXDUR[w.fx]?w.fx:(FXNAME[w.n]||'slash');};
+const ARROWT=i=>0.09+0.075*i;   // 矢が刺さる時刻(秒): 映像と音をそろえる
+const ease=u=>1-Math.pow(1-Math.min(1,Math.max(0,u)),3);
+const prand=(i,k)=>{const x=Math.sin(i*127.1+k*311.7)*43758.5453;return x-Math.floor(x);};
+// 三日月形の斬撃。(x1,y1)→(x2,y2) を u(0〜1)まで描く。w=いちばん太い所、bend=ふくらみのかたより
+function bladePath(x1,y1,x2,y2,u,w,bend){
+  const ex=x1+(x2-x1)*u,ey=y1+(y2-y1)*u,nx=-(y2-y1),ny=(x2-x1),L=Math.hypot(nx,ny)||1,ux=nx/L,uy=ny/L,N=16,A=[],B=[];
+  for(let i=0;i<=N;i++){const t=i/N,px=x1+(ex-x1)*t,py=y1+(ey-y1)*t,s=Math.sin(Math.PI*t),wd=s*w*0.5,bd=(bend||0)*s;
+    A.push([px+ux*(wd+bd),py+uy*(wd+bd)]);B.push([px-ux*(wd-bd),py-uy*(wd-bd)]);}
+  ctx.beginPath();A.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));B.reverse().forEach(q=>ctx.lineTo(q[0],q[1]));ctx.closePath();
+}
+function blade(x1,y1,x2,y2,u,a,w,fill,core,bend,glow){
+  if(a<=0)return;ctx.save();ctx.globalAlpha=Math.min(1,a);
+  bladePath(x1,y1,x2,y2,u,w,bend);ctx.fillStyle=fill;ctx.shadowColor=glow||fill;ctx.shadowBlur=14;ctx.fill();
+  if(core){ctx.shadowBlur=0;bladePath(x1,y1,x2,y2,u,w*0.42,bend);ctx.fillStyle=core;ctx.fill();}
+  ctx.restore();
+}
+function starburst(x,y,R,a,fill,stroke,spikes){
+  if(a<=0)return;ctx.save();ctx.globalAlpha=Math.min(1,a);ctx.beginPath();
+  for(let i=0;i<spikes*2;i++){const r=i%2?R*0.45:R,an=Math.PI*i/spikes-Math.PI/2;ctx.lineTo(x+Math.cos(an)*r,y+Math.sin(an)*r);}
+  ctx.closePath();ctx.fillStyle=fill;ctx.shadowColor=stroke;ctx.shadowBlur=10;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=stroke;ctx.stroke();ctx.restore();
+}
+function arrow(x,y,dx,dy,len,a){   // (x,y)=矢じりの先
+  ctx.save();ctx.globalAlpha=Math.min(1,a);const L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,tx=x-ux*len,ty=y-uy*len;
+  ctx.strokeStyle='#f1ecff';ctx.lineWidth=3;ctx.lineCap='round';ctx.shadowColor='#bda8ff';ctx.shadowBlur=8;
+  ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(x,y);ctx.stroke();
+  ctx.fillStyle='#ffffff';ctx.beginPath();ctx.moveTo(x+ux*9,y+uy*9);ctx.lineTo(x-ux*5-uy*5,y-uy*5+ux*5);ctx.lineTo(x-ux*5+uy*5,y-uy*5-ux*5);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#ff9ad5';ctx.lineWidth=2;ctx.shadowBlur=0;      // 矢羽
+  for(const s of [-1,1]){ctx.beginPath();ctx.moveTo(tx+ux*8,ty+uy*8);ctx.lineTo(tx-ux*3-uy*6*s,ty-uy*3+ux*6*s);ctx.stroke();}
+  ctx.restore();
+}
+// 刺さった痕: 黒い穴+放射状のひび(武器そのものは描かない)
+function puncture(x,y,r,a,seed){
+  if(a<=0)return;ctx.save();ctx.globalAlpha=Math.min(1,a);ctx.lineCap='round';
+  ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.shadowColor='#bfe3ff';ctx.shadowBlur=8;
+  for(let i=0;i<7;i++){const an=Math.PI*2*i/7+prand(seed,i)*.6,l=r*(1.4+prand(seed+3,i)*1.7);
+    ctx.beginPath();ctx.moveTo(x+Math.cos(an)*r*.6,y+Math.sin(an)*r*.6);ctx.lineTo(x+Math.cos(an)*l,y+Math.sin(an)*l);ctx.stroke();}
+  ctx.shadowBlur=0;ctx.fillStyle='#14000a';ctx.beginPath();ctx.ellipse(x,y,r*.75,r*.55,prand(seed,9)*3,0,7);ctx.fill();
+  ctx.strokeStyle='#ffd9e0';ctx.lineWidth=2;ctx.stroke();ctx.restore();
+}
+function hitRing(x,y,q,a){   // 刺さった瞬間の衝撃(q:0→1)
+  if(q<0||q>1)return;ctx.save();ctx.globalAlpha=(1-q)*(a===undefined?1:a);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.shadowColor='#9cc8ff';ctx.shadowBlur=10;
+  ctx.beginPath();ctx.arc(x,y,6+q*34,0,7);ctx.stroke();ctx.restore();
+}
+function drawWeaponFx(type,t){
+  const D=FXDUR[type]||400,p=Math.min(1,t/D),x=CX,y=CY-10,fade=(a,b)=>p<a?1:Math.max(0,1-(p-a)/(b-a));
+  switch(type){
+  case 'punch': {   // パンチ: 拳が当たって星形に弾ける
+    if(p<0.45){ctx.save();ctx.globalAlpha=Math.min(1,fade(.3,.45));ctx.font=(34+ease(p/.25)*64)+'px '+EMOJI;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('👊',x,y);ctx.restore();}
+    const R=18+ease((p-.2)/.3)*72;
+    if(p>.18){starburst(x,y,R,fade(.5,.95),'#fff7b8','#ff9d2e',9);
+      ctx.save();ctx.globalAlpha=fade(.5,.95)*.7;ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,R*1.25,0,7);ctx.stroke();ctx.restore();}
+    break;}
+  case 'slash':     // 白い斬撃
+    blade(x-88,y-92,x+88,y+84,ease(p/.3),fade(.4,1),15,'#ffffff','#ffffff',0,'#cfe8ff');
+    blade(x-60,y-96,x+100,y+60,ease((p-.04)/.3),fade(.4,1)*.6,6,'#ffffff',null,0);
+    break;
+  case 'wound': {   // 広い傷口: 白い縁の中に赤黒い裂け目
+    const u=ease(p/.3),a=fade(.5,1);
+    blade(x+92,y-88,x-92,y+88,u,a,52,'#ffe3e3','#8a0014',16,'#ff5a6e');
+    blade(x+92,y-88,x-92,y+88,u,a*.9,24,'#5a000c','#14000a',16);
+    break;}
+  case 'sakura': {  // 桜吹雪: 花びらが渦を巻いて集まる
+    const a=fade(.7,1);
+    ctx.save();ctx.globalAlpha=a*.28;const g=ctx.createRadialGradient(x,y,5,x,y,110);g.addColorStop(0,'#ffd0e6');g.addColorStop(1,'rgba(255,208,230,0)');ctx.fillStyle=g;ctx.fillRect(x-120,y-120,240,240);ctx.restore();
+    for(let i=0;i<44;i++){
+      const a0=prand(i,1)*Math.PI*2,r0=50+prand(i,2)*120,sp=2.2+prand(i,3)*2.6,start=prand(i,4)*0.3;
+      const q=Math.max(0,(p-start)/(1-start));if(q<=0)continue;
+      const an=a0+q*sp,r=r0*(1-.6*q),px=x+Math.cos(an)*r,py=y+Math.sin(an)*r*.78+q*50*prand(i,5)-20;
+      const sz=5+prand(i,6)*6,al=Math.min(1,q*6)*(q>.75?(1-q)/.25:1)*a;
+      ctx.save();ctx.globalAlpha=Math.max(0,al);ctx.translate(px,py);ctx.rotate(an*2+i);
+      ctx.fillStyle=['#ffb7d5','#ff8fc0','#ffe3ef'][i%3];ctx.beginPath();ctx.ellipse(0,0,sz,sz*.55,0,0,7);ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.ellipse(-sz*.2,-sz*.1,sz*.4,sz*.18,0,0,7);ctx.fill();ctx.restore();
+    }
+    break;}
+  case 'thrust': {  // 突き: 刺さった痕だけ(穴+ひび)
+    const q=(p-.25)/.25,hx=x+8;
+    hitRing(hx,y,q);
+    if(q>=0){const g=Math.min(1,q*3);puncture(hx,y,6+g*10,fade(.65,1),3);}
+    break;}
+  case 'arrows': {  // マーブルアロー: 5か所に刺さった痕
+    const T=[[-48,-44],[46,-58],[-22,8],[54,14],[2,-18]],a=fade(.78,1);
+    for(let i=0;i<5;i++){
+      const land=ARROWT(i)*1000/D,q=(p-land)/.1;
+      if(q<0)continue;
+      hitRing(x+T[i][0],y+T[i][1],q,.8);
+      puncture(x+T[i][0],y+T[i][1],4+Math.min(1,q*3)*6,a,i*5);
+    }
+    break;}
+  case 'cleave': {  // 一刀両断: 上から真っ白な一閃が走り、敵が左右に割れる
+    const u=ease(p/.26),a=fade(.5,1);
+    ctx.save();ctx.globalAlpha=a*.22;const g=ctx.createLinearGradient(x-30,0,x+30,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,'#ffffff');g.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle=g;ctx.fillRect(x-30,0,60,H*u);ctx.restore();
+    blade(x,-6,x,H+6,u,a,22,'#ffffff','#ffffff',0,'#dff0ff');
+    break;}
+  case 'red':       // 太い赤い斬撃
+    blade(x-62,y-108,x+74,y+98,ease(p/.28),fade(.45,1)*.55,40,'#ff2d55',null,-12);
+    blade(x-52,y-108,x+84,y+98,ease(p/.28),fade(.45,1),30,'#ff2d55','#ffd5dd',-12,'#ff2d55');
+    break;
+  case 'blue': {    // 青い横一閃
+    const half=ease(p/.22)*W*.52,a=fade(.45,1);
+    blade(x-half,y,x+half,y,1,a,16,'#4aa8ff','#ffffff',0,'#4aa8ff');
+    if(p>.2)for(const o of[-11,11])blade(x-half*.85,y+o,x+half*.85,y+o,1,a*.4,4,'#9ad0ff',null,0);
+    break;}
+  case 'saw': {     // SAW SWORD: ギザギザの斬撃+火花
+    const u=Math.min(1,p/.7),x1=x-92,y1=y-96,x2=x+92,y2=y+90,N=12,a=fade(.82,1);
+    const pts=[];for(let i=0;i<=N*u;i++){const t=i/N,off=(i%2?1:-1)*16*Math.sin(Math.PI*Math.min(1,t)*.9+.2);pts.push([x1+(x2-x1)*t+off*.7,y1+(y2-y1)*t-off*.7]);}
+    ctx.save();ctx.globalAlpha=a;ctx.lineJoin='miter';ctx.miterLimit=10;ctx.shadowColor='#ffb347';ctx.shadowBlur=14;
+    ctx.strokeStyle='#ffb347';ctx.lineWidth=9;ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();
+    ctx.shadowBlur=0;ctx.strokeStyle='#ffffff';ctx.lineWidth=4;ctx.stroke();ctx.restore();
+    if(pts.length&&u<1){const h=pts[pts.length-1],fr=Math.floor(t/45);ctx.save();ctx.strokeStyle='#ffe08a';ctx.lineWidth=2;
+      for(let i=0;i<7;i++){const an=prand(fr*7+i,1)*Math.PI*2,r1=6+prand(fr+i,2)*14,r2=r1+10+prand(fr+i,3)*22;ctx.beginPath();ctx.moveTo(h[0]+Math.cos(an)*r1,h[1]+Math.sin(an)*r1);ctx.lineTo(h[0]+Math.cos(an)*r2,h[1]+Math.sin(an)*r2);ctx.stroke();}ctx.restore();}
+    break;}
+  }
+}
+// 敵が白くフラッシュするタイミング
+function flashOn(type,t){
+  if(type==='arrows'){for(let i=0;i<5;i++)if(Math.abs(t-ARROWT(i)*1000)<45)return true;return false;}
+  if(type==='sakura')return t>120&&t<200;
+  return t>50&&t<330&&Math.floor(t/55)%2===0;
+}
+function fxEnemy(type){
+  type=FXDUR[type]?type:'slash';wfx={type,t0:Date.now()};render(true);
+  const tm=setInterval(()=>{const over=!wfx||Date.now()-wfx.t0>=FXDUR[type];if(over){clearInterval(tm);wfx=null;}render(true);},33);
+}
+function fxShake(){
+  const v=$('view');v.classList.remove('shake');void v.offsetWidth;v.classList.add('shake');
+  setTimeout(()=>v.classList.remove('shake'),420);
+}
+function acx(){
+  try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();}
+    if(AC.state==='suspended')AC.resume();return AC;}catch(e){return null;}
+}
+function noiseBuf(a,sec){const n=Math.floor(a.sampleRate*sec),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return b;}
+// 合成音の部品: nz=ノイズ(フィルタ付き), tn=音程つきの音
+function nz(a,out,t,dur,ft,f0,f1,g,Q){
+  const n=a.createBufferSource();n.buffer=noiseBuf(a,dur+0.05);const f=a.createBiquadFilter();f.type=ft;f.Q.value=Q||0.8;
+  f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+  const gg=a.createGain();gg.gain.setValueAtTime(0.0001,t);gg.gain.exponentialRampToValueAtTime(g,t+0.01);gg.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  n.connect(f);f.connect(gg);gg.connect(out);n.start(t);n.stop(t+dur+0.05);
+}
+function tn(a,out,t,type,f0,f1,dur,g){
+  const o=a.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
+  const gg=a.createGain();gg.gain.setValueAtTime(g,t);gg.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(gg);gg.connect(out);o.start(t);o.stop(t+dur+0.02);
+}
+function synthSE(kind){
+  const a=acx();if(!a)return;const t=a.currentTime,vol=bgmVol()*1.2+0.15;
+  const out=a.createGain();out.gain.value=Math.min(1,vol);out.connect(a.destination);
+  switch(kind){
+  case 'hit':       // ドガッ(ダメージを受けた)
+    tn(a,out,t,'sine',170,38,.3,1);nz(a,out,t,.18,'lowpass',2200,300,.9);break;
+  case 'punch':     // ドスッ
+    tn(a,out,t,'sine',150,45,.22,1);nz(a,out,t,.12,'lowpass',2500,250,.9);tn(a,out,t,'square',300,100,.05,.3);break;
+  case 'wound':     // ザシュッ(重い)
+    nz(a,out,t,.45,'bandpass',5000,700,1,.9);tn(a,out,t,'sawtooth',700,90,.2,.4);nz(a,out,t+.05,.2,'lowpass',900,200,.6);break;
+  case 'sakura':    // シャラン
+    [1047,1319,1568].forEach((f,i)=>tn(a,out,t+i*.07,'sine',f,f*.995,.5,.18));nz(a,out,t,.5,'highpass',3000,6000,.25,.3);break;
+  case 'thrust':    // シュッ、ドス
+    nz(a,out,t,.12,'bandpass',9000,3000,.9,1);tn(a,out,t+.1,'sine',200,60,.18,.9);nz(a,out,t+.1,.1,'lowpass',1500,300,.6);break;
+  case 'arrows':    // ととととと！
+    for(let i=0;i<5;i++){const s=t+ARROWT(i);tn(a,out,s,'triangle',420,140,.06,.8);nz(a,out,s,.05,'lowpass',1500,400,.5);}break;
+  case 'red':       // ズバァッ(太い)
+    nz(a,out,t,.5,'bandpass',4500,500,1,.9);tn(a,out,t,'sawtooth',800,70,.25,.5);tn(a,out,t+.04,'sine',110,45,.3,.7);break;
+  case 'cleave':    // ズバァーン(上から振り下ろす)
+    nz(a,out,t,.3,'bandpass',6500,500,.9,.8);tn(a,out,t,'sawtooth',900,120,.2,.3);tn(a,out,t+.13,'sine',140,40,.3,.9);nz(a,out,t+.13,.12,'lowpass',1800,250,.7);tn(a,out,t+.08,'triangle',2600,1800,.35,.14);break;
+  case 'blue':      // シャキーン
+    nz(a,out,t,.28,'bandpass',10000,2500,.8,1.2);tn(a,out,t,'sine',2200,1400,.3,.25);tn(a,out,t,'triangle',3300,2000,.3,.12);break;
+  case 'saw': {     // ヴィィィィン(チェーンソー)
+    const o=a.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(85,t);o.frequency.linearRampToValueAtTime(120,t+.6);
+    const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=1600;
+    const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.55,t+.04);g.gain.setValueAtTime(.55,t+.5);g.gain.exponentialRampToValueAtTime(.0001,t+.62);
+    const lf=a.createOscillator();lf.type='square';lf.frequency.value=38;const lg=a.createGain();lg.gain.value=.28;lf.connect(lg);lg.connect(g.gain);
+    o.connect(f);f.connect(g);g.connect(out);o.start(t);o.stop(t+.64);lf.start(t);lf.stop(t+.64);
+    nz(a,out,t,.55,'highpass',2500,2600,.3,.5);break;}
+  default:          // ズシャー(白い斬撃/標準)
+    nz(a,out,t,.35,'bandpass',7000,1200,1,.9);tn(a,out,t,'sawtooth',1100,160,.14,.35);
+  }
+}
+// 効果音: 武器の se(ファイル) → bgm.json の se.<エフェクト名> / se.attack → 内蔵の合成音
+function playSE(kind){
+  if(bgmMuted)return;
+  let k=kind,f;
+  if(kind==='attack'){const w=WEAPONS[st.wp]||{};k=curFx();const se=(CFG.bgm||{}).se||{};f=w.se||se[k]||se.attack;}
+  else f=((CFG.bgm||{}).se||{})[kind];
+  if(f&&f!=='none'){
+    try{const el=new Audio(f);el.volume=Math.min(1,bgmVol()+0.3);const pr=el.play();if(pr&&pr.catch)pr.catch(()=>synthSE(k));el.onerror=()=>synthSE(k);return;}catch(e){}
+  }
+  if(f==='none')return;
+  try{synthSE(k);}catch(e){}
+}
+function fxLockFor(ms,fn){fxLock=true;setTimeout(()=>{fxLock=false;if(st.mode==='battle'||fn)fn&&fn();},ms);}
+
+// ===== BGM =====
+// 曲の決め方: 敵/商人/イベント/ボスに bgm があればそれ → なければその階の曲 → それもなければ無音
+// "none" と書くと、その場面だけ明示的に無音になります。
+let bgmCur='',bgmEl=null,bgmPaused=false,bgmMuted=false;
+try{bgmMuted=localStorage.getItem('dungeon:mute')==='1';}catch(e){}
+const bgmVol=()=>Math.max(0,Math.min(1,num(+((CFG.bgm||{}).volume),0.6)));
+function fadeTo(el,target,ms,done){
+  if(el._t)clearInterval(el._t);
+  const from=el.volume,steps=Math.max(1,Math.round(ms/50));let i=0;
+  el._t=setInterval(()=>{
+    i++;el.volume=Math.max(0,Math.min(1,from+(target-from)*i/steps));
+    if(i>=steps){clearInterval(el._t);el._t=null;if(done)done();}
+  },50);
+}
+// 先読み: 曲の読み込み待ちで始まりが遅れないよう、これから使いそうな曲を先に読み込んでおく
+const bgmPool=new Map();
+function bgmKeep(src,el){   // 再利用できるよう取っておく(大きい wav を何度も読み直さない)。古いものから捨てる
+  if(!src||!el)return;
+  bgmPool.delete(src);bgmPool.set(src,el);
+  while(bgmPool.size>6){const k=bgmPool.keys().next().value,o=bgmPool.get(k);bgmPool.delete(k);try{o.pause();o.removeAttribute('src');o.load();}catch(e){}}
+}
+function bgmPreload(list){
+  if(typeof Audio==='undefined')return;
+  for(const v of list){
+    const src=typeof v==='string'?v.trim():'';
+    if(!src||src.toLowerCase()==='none'||src===bgmCur||bgmPool.has(src))continue;
+    try{const el=new Audio();el.preload='auto';el.loop=true;el.volume=0;el.src=src;el.onerror=()=>{bgmPool.delete(src);};bgmKeep(src,el);}catch(e){}
+  }
+}
+function preloadBgmFor(f){   // この階とその次の階で使う曲
+  const B=CFG.bgm||{},out=[];
+  if(f===0||f===undefined)out.push(B.title);
+  const fl=f||1;
+  out.push(floorBgm(fl),floorBgm(fl+1));
+  const pushE=o=>{if(!o||typeof o!=='object')return;out.push(o.bgm);pushE(o.next);pushE(o.battle);};
+  for(const g of[fl,fl+1]){
+    for(const src of[CFG.enemies,CFG.events]){const L=src&&(src[g]||src['*']);if(Array.isArray(L))L.forEach(pushE);}
+  }
+  const sh=(CFG.shops&&CFG.shops[fl])||CFG.shop;if(sh)out.push(sh.bgm);
+  if(fl>=CFG.floors-1)pushE(CFG.boss);
+  bgmPreload(out);
+}
+function bgmStart(el){
+  if(bgmPaused||el!==bgmEl)return;
+  let p;try{p=el.play();}catch(e){el._blocked=true;return;}
+  const ok=()=>{el._blocked=false;if(el===bgmEl&&!bgmPaused)fadeTo(el,bgmVol(),250);};
+  if(p&&p.then)p.then(ok,()=>{el._blocked=true;});else ok();   // 自動再生を止められたら、次の操作で再開
+}
+function bgmSet(src){
+  if(typeof Audio==='undefined')return;
+  src=src||'';
+  if(src===bgmCur)return;
+  bgmCur=src;
+  const old=bgmEl;bgmEl=null;
+  const oldSrc=old&&old._src;
+  if(old)fadeTo(old,0,300,()=>{try{old.pause();old.currentTime=0;}catch(e){}bgmKeep(oldSrc,old);});
+  if(!src)return;
+  $('snd').style.display='';
+  let el=bgmPool.get(src);   // 先読み済み(または前に使った)曲があればそれを使う
+  if(el)bgmPool.delete(src);
+  else{el=new Audio();el.preload='auto';el.src=src;}
+  el._src=src;el.loop=true;el.volume=0;el.muted=bgmMuted;
+  el.onerror=()=>{if(window.console)console.warn('[dungeon] 曲を読み込めません: '+src);};
+  bgmEl=el;
+  bgmStart(el);
+}
+function bgmPause(on){   // 動画の間は止める
+  bgmPaused=on;
+  const el=bgmEl;if(!el)return;
+  if(on)fadeTo(el,0,200,()=>{if(bgmPaused){try{el.pause();}catch(e){}}});
+  else bgmStart(el);
+}
+function pickBgm(...vals){
+  for(const v of vals)if(typeof v==='string'&&v.trim()){const t=v.trim();return t.toLowerCase()==='none'?'':t;}
+  return '';
+}
+function floorBgm(f){
+  const F=(CFG.bgm&&CFG.bgm.floors)||{},v=F[f];
+  return (typeof v==='string'&&v.trim())?v:F['*'];
+}
+function wantBgm(){
+  const m=st.mode,B=CFG.bgm||{};
+  if(m==='title')return pickBgm(B.title);
+  if(m==='entry')return pickBgm(st.rec&&st.rec.result==='clear'?B.clear:B.dead);
+  const fl=floorBgm(st.floor);
+  if(m==='battle'&&st.enemy)return pickBgm(st.enemy.bgm,fl);
+  if(m==='shop')return pickBgm(shopDef(st.floor).bgm,fl);
+  if(m==='event'&&st.cur)return pickBgm(st.cur.ev.bgm,fl);
+  return pickBgm(fl);
+}
+function syncBgm(){if(st)bgmSet(wantBgm());}
+$('snd').onclick=function(){
+  bgmMuted=!bgmMuted;
+  try{localStorage.setItem('dungeon:mute',bgmMuted?'1':'0');}catch(e){}
+  if(bgmEl)bgmEl.muted=bgmMuted;
+  this.textContent=bgmMuted?'🔇':'♪';this.blur();
+};
+$('snd').textContent=bgmMuted?'🔇':'♪';
+['pointerdown','keydown','touchstart'].forEach(t=>addEventListener(t,()=>{
+  if(bgmEl&&bgmEl._blocked&&!bgmPaused){bgmEl._blocked=false;bgmStart(bgmEl);}
+},{passive:true}));
+
+// ===== 動画(mp4) =====
+function playVideo(src,done){
+  const box=$('movie'),v=$('vid');let ended=false;
+  bgmPause(true);
+  const place=()=>{const r=$('view').getBoundingClientRect();
+    Object.assign(box.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});};
+  try{$('view').scrollIntoView({block:'nearest'});}catch(e){}
+  place();addEventListener('resize',place);addEventListener('scroll',place,true);
+  const fin=()=>{
+    if(ended)return;ended=true;
+    try{v.pause();}catch(e){}
+    v.removeAttribute('src');try{v.load();}catch(e){}
+    removeEventListener('resize',place);removeEventListener('scroll',place,true);
+    box.style.display='none';bgmPause(false);done();
+  };
+  v.onended=fin;
+  v.onerror=()=>{if(ended)return;log('(動画を再生できませんでした)');fin();};
+  $('vskip').onclick=fin;
+  box.style.display='flex';
+  v.src=src;v.muted=false;
+  try{
+    const p=v.play();
+    if(p&&p.catch)p.catch(()=>{  // 音ありの自動再生を止められたら、ミュートで再生
+      v.muted=true;
+      try{const q=v.play();if(q&&q.catch)q.catch(fin);}catch(e){fin();}
+    });
+  }catch(e){fin();}
+}
+
+// ===== パネル(ボタン) =====
+let btns=[];
+function setPanel(list){
+  btns=list;const p=$('panel');p.innerHTML='';p.style.display=list.length?'':'none';
+  list.forEach((b,i)=>{
+    const e=document.createElement('button');
+    e.textContent=(i+1)+'. '+b.t;if(b.off)e.disabled=true;
+    e.onclick=()=>{if(!b.off)b.f();};p.appendChild(e);
+  });
+}
+function refreshPanel(){
+  if(st.mode==='explore'){
+    const L=[
+      {t:HN()+'('+st.herb+')',off:st.herb<1||st.hp>=st.maxhp,f:()=>useHerb(1,false)},
+      {t:HN2()+'('+st.herb2+')',off:st.herb2<1||st.hp>=st.maxhp,f:()=>useHerb(2,false)},
+      {t:'地図 '+(showMap?'ON':'OFF'),f:()=>{showMap=!showMap;render();refreshPanel();}}];
+    const sp=here();
+    if(sp==='D')L.push({t:st.floor===CFG.floors?'ボスに挑む':'階段を降りる',f:descend});
+    else if(sp==='U')L.push({t:'階段を上がる',f:ascend});
+    else if(sp==='S')L.push({t:'商人と話す',f:openShop});
+    else{
+      const ev=evAt(st.x,st.y);
+      if(ev&&ev.type!=='trap')L.push({t:EVLABEL[ev.type]||'調べる',f:()=>startEvent(ev)});
+    }
+    setPanel(L);
+  }else if(st.mode==='battle'){
+    setPanel([
+      {t:'攻撃',f:()=>battleAct('atk')},
+      {t:HN()+'('+st.herb+')',off:st.herb<1,f:()=>battleAct('h1')},
+      {t:HN2()+'('+st.herb2+')',off:st.herb2<1,f:()=>battleAct('h2')},
+      {t:'逃げる',off:!!(st.enemy&&st.enemy.boss),f:()=>battleAct('run')}]);
+  }else if(st.mode==='event'){
+    setPanel([{t:'つづける',f:evAdvance}]);
+  }else if(st.mode==='title'){
+    const L=[];
+    if(hasSave())L.push({t:'つづきから',f:continueGame});
+    L.push({t:'はじめから',f:()=>{if(hasSave()&&!confirm('セーブデータを消して、最初から始めますか？'))return;newGame();}});
+    setPanel(L);
+  }else if(st.mode==='entry'){
+    setPanel([]);entryUI();
+  }
+}
+function ctxAct(){
+  if(st.mode!=='explore')return;
+  const sp=here();
+  if(sp==='D')descend();else if(sp==='U')ascend();else if(sp==='S')openShop();
+  else{const ev=evAt(st.x,st.y);if(ev&&ev.type!=='trap')startEvent(ev);}
+}
+
+// ===== 探索 =====
+function stepTo(nx,ny){
+  if(st.mode!=='explore'||tile(nx,ny))return;
+  st.x=nx;st.y=ny;st.steps++;
+  const sp=here(),ev=evAt(st.x,st.y);
+  if(sp==='D')log(st.floor===CFG.floors?'禍々しい気配…最深部の扉だ。':'下り階段がある。');
+  else if(sp==='S')log(shopDef(st.floor).n+'がいる。');
+  else if(ev&&ev.type==='trap'){springTrap(ev);return;}
+  else if(ev&&ev.auto!==false){save();startEvent(ev);return;}   // 近づくだけで始まる("auto":false で従来の「話す/調べる」ボタン式)
+  else if(ev)log(ev.type==='npc'?(ev.n||'誰か')+'がいる。':ev.type==='chest'?'宝箱がある。':ev.type==='spring'?'泉がある。':'何かある。');
+  else{
+    st.enc++;
+    if(st.enc>=3&&Math.random()<(0.011+st.enc*0.0033)*CFG.rate){st.enc=0;save();startBattle(false);return;}
+  }
+  save();refreshPanel();render();
+}
+function mv(rel){ // rel: 0前 1右 2後 3左
+  const d=(st.dir+rel)%4;stepTo(st.x+DX[d],st.y+DY[d]);
+}
+function turn(t){if(st.mode!=='explore')return;st.dir=(st.dir+t+4)%4;render();}
+function useHerb(kind,inBattle){
+  const key=kind===1?'herb':'herb2',amt=kind===1?30:80;
+  if(st[key]<1)return false;
+  if(!inBattle&&st.hp>=st.maxhp)return false;
+  st[key]--;const before=st.hp;st.hp=Math.min(st.maxhp,st.hp+amt);
+  log((kind===1?HN():HN2())+'を使った。HPが'+(st.hp-before)+'回復した。');
+  if(!inBattle){save();refreshPanel();render();}
+  return true;
+}
+function descend(){
+  if(here()!=='D'||st.mode!=='explore')return;
+  // この階の「battle つきイベント」を倒すまでは先へ進めない(イベントに "block":false で無効)
+  const blk=Object.entries(map.ev||{}).find(([k,e])=>e&&e.battle&&e.block!==false&&!st.done[st.floor+':'+k]);
+  if(blk){log((blk[1].n||(blk[1].battle&&blk[1].battle.n)||'何者か')+'を倒さなければ、先へ進めない…');save();refreshPanel();render();return;}
+  if(st.floor===CFG.floors){
+    const b=CFG.boss||{};
+    const go=()=>{log('ダンジョンの主があらわれた！');chainStart(CFG.boss||{n:'ダンジョンの主',e:'👿'},true,false);};
+    const vk='v:'+b.video;
+    if(b.video&&!st.vid[vk]){st.vid[vk]=1;playVideo(b.video,go);}else go();
+    return;
+  }
+  loadFloor(st.floor+1);
+  log('地下'+st.floor+'階へ降りた。'+(TH.dread>0.7?' 空気が重く、冷たい…。':TH.dread>0.4?' 嫌な気配がする。':''));
+  save();refreshPanel();render();
+}
+
+function ascend(){   // 上り階段: 前の階の「下り階段」の場所に出る
+  if(here()!=='U'||st.mode!=='explore'||st.floor<=1)return;
+  const f=st.floor-1;
+  loadFloor(f,true);
+  const dk=Object.keys(map.sp).find(k=>map.sp[k]==='D');
+  if(dk){const [x,y]=dk.split(',').map(Number);st.x=x;st.y=y;}
+  for(let d=0;d<4;d++){if(!tile(st.x+DX[d],st.y+DY[d])){st.dir=d;break;}}   // 通路のほうを向く
+  log('地下'+f+'階へ戻った。');
+  save();refreshPanel();render();
+}
+
+// ===== イベント(NPC・宝箱・泉・罠) =====
+function springTrap(ev){
+  st.done[st.floor+':'+st.x+','+st.y]=1;(st.evseen=st.evseen||{})[st.floor+':'+st.x+','+st.y]=1;
+  const dmg=Math.round(num(ev.dmg,3+st.floor*2));
+  st.hp=Math.max(1,st.hp-dmg);playSE('hit');fxShake();
+  log(((ev.lines&&ev.lines[0])||'罠だ！')+' '+dmg+'のダメージ。');
+  save();refreshPanel();doFlash();
+}
+function defLines(ev){
+  return ev.type==='chest'?['宝箱を開けた！']:ev.type==='spring'?['澄んだ泉だ。水が体に染みわたる…']:['……'];
+}
+function startEvent(ev){
+  if(st.mode!=='explore'||!ev)return;
+  const key=st.floor+':'+st.x+','+st.y;
+  (st.evseen=st.evseen||{})[key]=1;   // 出会ったイベント数(同じ場所は1回と数える)
+  const lines=(Array.isArray(ev.lines)&&ev.lines.length?ev.lines:defLines(ev)).map(String);
+  st.cur={ev,lines,i:0,rewarded:false,key};
+  st.mode='event';
+  if(ev.type==='spring'&&ev.heal===undefined)ev.heal=true;   // 泉は標準で全回復
+  const go=()=>{log(st.cur.lines[0]);refreshPanel();render();};
+  if(ev.video&&!st.vid[key]){st.vid[key]=1;refreshPanel();render();playVideo(ev.video,go);}else go();
+}
+function gearIdx(list,v){
+  if(typeof v==='number')return Number.isInteger(v)&&v>=0&&v<list.length?v:-1;
+  if(typeof v==='string')return list.findIndex(x=>x.n===v);
+  return -1;
+}
+function giveGear(o,m){   // weapon / armor: 名前(装備リストの n)か番号(0始まり)
+  [['weapon',WEAPONS,'wp'],['armor',ARMORS,'ar']].forEach(([k,list,sk])=>{
+    if(o[k]===undefined||o[k]==='')return;
+    const i=gearIdx(list,o[k]);
+    if(i<0){if(window.console)console.warn('[dungeon] '+k+' が装備リストにありません: '+o[k]);return;}
+    const it=list[i];
+    if(i>st[sk]){st[sk]=i;m.push('✨'+it.n+'を手に入れた！ 装備した。');}
+    else{const g=Math.floor((it.p||0)/2);st.gold+=g;st.earned+=g;m.push(it.n+'を手に入れたが、今の装備のほうが強い。'+(g?g+'Gで売った。':''));}
+  });
+}
+function applyReward(ev){
+  const m=[];
+  const g=Math.round(num(ev.gold,0));
+  if(g>0){st.gold+=g;st.earned+=g;m.push(g+'G を手に入れた。');}
+  if(num(ev.herb,0)>0){st.herb+=ev.herb;m.push(HN()+'を'+ev.herb+'個手に入れた。');}
+  if(num(ev.herb2,0)>0){st.herb2+=ev.herb2;m.push(HN2()+'を'+ev.herb2+'個手に入れた。');}
+  if(num(ev.maxhp,0)>0){st.maxhp+=ev.maxhp;st.hp+=ev.maxhp;m.push('最大HPが'+ev.maxhp+'上がった！');}
+  giveGear(ev,m);
+  if(ev.heal===true){if(st.hp<st.maxhp){st.hp=st.maxhp;m.push('HPが全回復した。');}else m.push('体はすでに万全だ。');}
+  else if(num(ev.heal,0)>0){const b=st.hp;st.hp=Math.min(st.maxhp,st.hp+ev.heal);m.push('HPが'+(st.hp-b)+'回復した。');}
+  return m;
+}
+function evAdvance(){
+  const c=st.cur;if(st.mode!=='event'||!c)return;
+  if(c.i<c.lines.length-1){c.i++;log(c.lines[c.i]);refreshPanel();render();return;}
+  if(!c.rewarded){
+    c.rewarded=true;
+    if(!c.ev.battle){   // battle つきイベントは、倒したあとに報酬と「済み」の記録を行う
+      if(c.ev.once!==false)st.done[c.key]=1;
+      const msgs=applyReward(c.ev);
+      if(msgs.length){c.lines.push(...msgs);c.i++;log(c.lines[c.i]);save();refreshPanel();render();return;}
+    }
+  }
+  if(c.then){const t=c.then;st.cur=null;t();return;}
+  endEvent();
+}
+function endEvent(){
+  const c=st.cur,ev=c.ev;st.cur=null;st.mode='explore';
+  if(ev.battle&&typeof ev.battle==='object'&&!Array.isArray(ev.battle)){st.bkey=c.key;chainStart(ev.battle,false,true);return;}
+  save();refreshPanel();render();
+}
+// 会話(戦闘前後のセリフ): sp=話し手(n,e,img,bgm), lines=セリフの配列, then=終わったら呼ぶ関数
+// セリフの配列 → [{t:本文, p:主人公のセリフか}]。要素は文字列、または {"p":"主人公のセリフ"} の形
+const talkLines=(x,p)=>(Array.isArray(x)?x:(typeof x==='string'&&x?[x]:[])).map(v=>
+  (v&&typeof v==='object')?(typeof v.p==='string'?{t:v.p,p:true}:{t:String(v.t||''),p:!!(v.p||p),as:v.as,
+     sp:v.sp||((v.n||v.e||v.img)?{n:v.n,e:v.e,img:v.img}:undefined)}):{t:String(v),p:!!p}).filter(e=>e.t);
+const beforeLines=d=>talkLines(d.lines).concat(talkLines(d.playerlines,true));   // 敵のセリフ → 主人公のセリフ
+const nextFace=d=>d.next&&typeof d.next==='object'?{n:d.next.n,e:d.next.e,img:d.next.img}:undefined;
+const afterLines=d=>talkLines(d.after).map(e=>(e.as==='next'&&!e.sp)?Object.assign(e,{sp:nextFace(d)}):e).concat(talkLines(d.playerafter,true));
+// その行だけ話し手を差し替える(sp: {n,e,img} の一部)。img だけ書いた場合は e(絵文字)を引き継がない
+function speakerAt(ev){
+  const base={n:ev.n,e:ev.e||EVICON[ev.type],img:ev.img},sp=st.cur&&st.cur.sps&&st.cur.sps[st.cur.i];
+  if(!sp)return base;
+  const o={n:sp.n!==undefined?sp.n:base.n,e:sp.e,img:sp.img};
+  if(sp.e===undefined&&sp.img===undefined){o.e=base.e;o.img=base.img;}
+  return o;
+}
+// 主人公: config.json の player に e か img を書いたときだけ顔を出す(書かなければ名前とセリフ枠だけ)
+const heroOf=()=>{const P=(CFG.player&&typeof CFG.player==='object')?CFG.player:{};return Object.assign({n:'あなた'},P,{noface:!(P.e||P.img)});};
+function talk(sp,lines,then){
+  const E=talkLines(lines);
+  st.cur={ev:{n:sp.n,e:sp.e||'👾',img:sp.img,bgm:sp.bgm},lines:E.map(x=>x.t),who:E.map(x=>x.p),sps:E.map(x=>x.sp),i:0,rewarded:true,key:null,then};
+  st.mode='event';log(st.cur.lines[0]);refreshPanel();render();
+}
+// 戦闘の連鎖: lines(戦闘前の会話) → 戦闘 → after(戦闘後の会話) → next(つづけて次の戦闘。入れ子で何回でも)
+function chainStart(def,isBoss,video){
+  st.fight=isBoss?2:1;st.bdef=def;save();
+  const go=()=>startBattle(isBoss,def);
+  const talkFirst=()=>{const L=beforeLines(def);if(L.length)talk(def,L,go);else go();};
+  if(video&&def.video)playVideo(def.video,talkFirst);else talkFirst();
+}
+function chainEnd(isBoss){
+  st.fight=0;st.bdef=null;
+  if(isBoss){
+    log('ダンジョンの主は倒れた…！');
+    if(CFG.endingVideo){st.mode='event';st.cur=null;playVideo(CFG.endingVideo,()=>finish('clear'));}
+    else finish('clear');
+    return;
+  }
+  let msgs=[];
+  if(st.bkey){
+    const key=st.bkey;st.bkey=null;st.done[key]=1;
+    const ev=map.ev&&map.ev[key.split(':')[1]];
+    if(ev&&ev.battle)msgs=applyReward(ev);
+  }
+  msgs.forEach(m=>log(m));
+  st.mode='explore';save();refreshPanel();render();
+}
+
+// ===== 戦闘 =====
+function startBattle(boss,override){
+  const f=st.floor,tier=Math.min(3,Math.floor((f-1)/CFG.floors*4));
+  // 敵の候補: 設定の enemies[階] → enemies['*'] → 標準の敵(階の深さで段階が上がる)
+  const E=CFG.enemies||{};
+  const L=E[f]||E['*'];
+  const list=(Array.isArray(L)&&L.length)?L:ENEMIES[tier].map(a=>({n:a[0],e:a[1]}));
+  // rare:確率(0〜1) を持つ敵は、戦闘のたびに先に抽選される。外れたら通常の敵から選ぶ
+  const isRare=x=>x&&typeof x==='object'&&!Array.isArray(x)&&x.rare!==undefined;
+  const common=list.filter(x=>!isRare(x));
+  let pick=null;
+  if(!override&&!boss)for(const x of list){if(isRare(x)&&Math.random()<num(x.rare,0)){pick=x;break;}}
+  const pool=common.length?common:ENEMIES[tier].map(a=>({n:a[0],e:a[1]}));
+  const raw=override||(boss?(CFG.boss||{n:'ダンジョンの主',e:'👿'}):(pick||pool[Math.floor(Math.random()*pool.length)]));
+  const o=Array.isArray(raw)?{n:raw[0],e:raw[1]}:(raw||{});
+  st.bdef=(raw&&typeof raw==='object'&&!Array.isArray(raw))?raw:null;
+  const v=0.85+Math.random()*0.3;
+  const hp=Math.max(1,Math.round(num(o.hp,Math.round((8+f*7)*v)*(boss?4:1))));
+  const a=Math.round(num(o.atk,Math.round((3+f*2.2)*(boss?1.4:1))));
+  const d=Math.round(num(o.def,Math.floor(f*0.7)+(boss?2:0)));
+  let g0=o.gold;if(Array.isArray(g0)&&g0.length>=2)g0=rnd(Math.round(+g0[0])||0,Math.round(+g0[1])||0);
+  const g=Math.round(num(g0,Math.round((6+f*7)*(0.7+Math.random()*0.6))*(boss?5:1)));
+  st.enemy={n:o.n||'？？？',e:o.e||'👾',hp,maxhp:hp,atk:a,def:d,gold:g,boss:!!boss,bgm:o.bgm,img:o.img,
+    dropRate:o.dropRate,rare:!!pick,flee:Math.max(0,Math.min(0.95,num(o.flee,0))),weapon:o.weapon,armor:o.armor,herb:o.herb,herb2:o.herb2};
+  st.mode='battle';st.fight=boss?2:1;save();   // 戦闘中にリロードしても逃げられない
+  if(!boss)log((pick?'✨ ':'')+st.enemy.n+'があらわれた！');
+  refreshPanel();render();
+}
+function battleAct(kind){
+  if(st.mode!=='battle')return;
+  if(fxLock)return;
+  const e=st.enemy;
+  if(kind==='atk'){
+    const dmg=Math.max(1,atk()+rnd(0,3)-e.def);
+    e.hp-=dmg;log('あなたの攻撃！ '+e.n+'に'+dmg+'のダメージ。');
+    const fxk=curFx(),FD=FXDUR[fxk]||400;
+    playSE('attack');fxEnemy(fxk);
+    if(e.hp<=0){fxLockFor(Math.max(300,FD-40),win);}
+    else{fxLockFor(FD+110,()=>{if(st.mode==='battle'&&st.enemy===e)enemyTurn();});}
+    refreshPanel();return;
+  }else if(kind==='h1'||kind==='h2'){
+    if(!useHerb(kind==='h1'?1:2,true))return;
+  }else if(kind==='run'){
+    if(Math.random()<0.55){log('うまく逃げ切った！');st.enemy=null;st.mode='explore';st.fight=0;st.bdef=null;st.bkey=null;save();refreshPanel();render();return;}
+    log('逃げられなかった！');
+  }
+  enemyTurn();
+}
+function enemyTurn(){
+  const e=st.enemy;
+  if(e.flee&&Math.random()<e.flee){
+    log(e.n+'は逃げ出した…！');st.enemy=null;st.mode='explore';st.fight=0;st.bdef=null;st.bkey=null;save();refreshPanel();render();return;
+  }
+  const dmg=Math.max(1,e.atk-Math.floor(def()*0.6)+rnd(-1,2));
+  st.hp-=dmg;log(e.n+'の攻撃！ '+dmg+'のダメージを受けた。');
+  playSE('hit');fxShake();
+  if(st.hp<=0){fxLockFor(450,die);refreshPanel();doFlash();return;}
+  refreshPanel();doFlash();
+}
+function win(){
+  const e=st.enemy;st.gold+=e.gold;st.earned+=e.gold;st.kills++;
+  log(e.n+'をたおした！ '+e.gold+'G を手に入れた。');
+  if(Math.random()<num(e.dropRate,1)){   // dropRate(0〜1)を書くと、その確率でだけドロップする。省略は必ず
+   const m=[];
+   if(num(e.herb,0)>0){st.herb+=e.herb;m.push(HN()+'を'+e.herb+'個手に入れた。');}
+   if(num(e.herb2,0)>0){st.herb2+=e.herb2;m.push(HN2()+'を'+e.herb2+'個手に入れた。');}
+   giveGear(e,m);m.forEach(x=>log(x));}
+  st.enemy=null;
+  const d=st.bdef||{},boss=!!e.boss;
+  const cont=()=>{
+    if(d.next&&typeof d.next==='object'&&!Array.isArray(d.next)){chainStart(d.next,boss,true);return;}
+    chainEnd(boss);
+  };
+  const A=afterLines(d);
+  if(A.length){save();talk({n:e.n,e:e.e,img:e.img,bgm:e.bgm},A,cont);}else cont();
+}
+function die(){
+  log('あなたは力尽きた…。');
+  finish('dead');
+}
+
+// ===== ゲーム終了(クリア/死亡)→ 記録の登録 =====
+function lastNick(){try{return localStorage.getItem('dungeon:nick')||'';}catch(e){return '';}}
+// スコア = 到達階 × 100000 + (99999 − 所要秒数)。1つの数字で「階が深いほど上、同じ階なら速いほど上」になる。
+//   踏破(クリア)は 最下階+1 として数える。 復元: 階 = floor(score/100000) / 秒 = 99999 − score%100000
+const playSec=()=>Math.round((st.time||0)/1000);
+function calcScore(result,floor,total,sec){
+  const f=result==='clear'?total+1:floor,t=Math.max(0,Math.min(99999,sec));
+  return f*100000+(99999-t);
+}
+const fmtTime=sec=>{const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),x=sec%60,z=n=>String(n).padStart(2,'0');return (h?h+':'+z(m):m)+':'+z(x);};
+// 遊んでいた時間(タイトル/登録画面/動画/タブを離れている間は数えない)
+{let last=Date.now();
+ setInterval(()=>{const now=Date.now(),d=Math.min(now-last,1500);last=now;
+  if(!st||document.hidden)return;
+  if(st.mode==='explore'||st.mode==='battle'||st.mode==='shop'||st.mode==='event'){
+    if($('movie').style.display==='flex')return;
+    st.time=(st.time||0)+d;}
+ },500);}
+// 全フロアでの「イベント消化率」と「マス開放率」(%)。行っていない階も分母に入れる
+function exploreStats(){
+  let evT=0,cellT=0,cellS=0;
+  for(let f=1;f<=CFG.floors;f++){
+    const m=(f===st.floor&&map)?map:genFloor(f),seen=st.seen[f];
+    evT+=Object.keys(m.ev||{}).length;
+    for(let y=0;y<m.n;y++)for(let x=0;x<m.n;x++)if(!m.g[y][x]){cellT++;if(seen&&seen[y*m.n+x])cellS++;}
+  }
+  const evMet=Object.keys(st.evseen||{}).length,pc=(a,b)=>b>0?Math.min(100,Math.round(a/b*1000)/10):100;
+  return {evRate:pc(evMet,evT),cellRate:pc(cellS,cellT),evTotal:evT,cellTotal:cellT,cellSeen:cellS};
+}
+function makeRecord(result){
+  const sec=playSec(),evn=Object.keys(st.evseen||{}).length,cl=x=>String(x).replace(/[,，\r\n]/g,' '),xs=exploreStats();
+  return {
+    // everything: カンマ区切り「到達階,武器,防具,稼いだお金,かいふく,上かいふく,倒した数,出会ったイベント数,イベント消化率%,マス開放率%」
+    everything:[st.maxFloor,cl(WEAPONS[st.wp].n),cl(ARMORS[st.ar].n),st.earned,st.herb,st.herb2,st.kills,evn,xs.evRate,xs.cellRate].join(','),
+    events_met:evn,event_rate:xs.evRate,explore_rate:xs.cellRate,
+    score:calcScore(result,st.maxFloor,CFG.floors,sec),   // ランキング用の1つの数字
+    play_seconds:sec,                        // 所要時間(秒)
+    result,                                  // 'clear' | 'dead'
+    floor_reached:st.maxFloor,               // 到達階
+    total_floors:CFG.floors,
+    kills:st.kills,                          // 倒した総数
+    gold_earned:st.earned,                   // 稼いだお金(総額)
+    weapon:WEAPONS[st.wp].n,                 // 装備
+    armor:ARMORS[st.ar].n,
+    max_hp:st.maxhp,
+    steps:st.steps,
+    dungeon:CFG.titleFlat,
+    seed:String(CFG.seed)
+  };
+}
+function finish(result){
+  st.enemy=null;st.fight=0;st.bdef=null;st.bkey=null;st.cur=null;busy=false;
+  st.rec=makeRecord(result);st.mode='entry';
+  try{localStorage.removeItem(SAVE);localStorage.setItem(FINAL,JSON.stringify(st.rec));}catch(e){}
+  $('nick').value=lastNick();$('entryResult').textContent='';
+  refreshPanel();render();
+}
+function toTitle(msg){
+  try{localStorage.removeItem(FINAL);}catch(e){}
+  st=fresh();st.mode='title';titleMsg=msg||'';busy=false;applyTheme(1);
+  refreshPanel();render();
+}
+// ===== 現実へ戻る =====
+function openBack(){$('backmodal').style.display='flex';$('back_no').focus();}
+function closeBack(){$('backmodal').style.display='none';}
+function goBack(){
+  try{if(st&&(st.mode==='explore'||st.mode==='shop'||st.mode==='battle'||st.mode==='event'))save();}catch(e){}
+  closeBack();
+  try{
+    const t=new URL(CFG.returnUrl,location.href);   // 相対パス・#や?つきもそのまま使える
+    if(t.protocol==='http:'||t.protocol==='https:'||t.protocol==='file:'){location.href=t.href;return;}
+  }catch(e){}
+  if(window.console)console.warn('[dungeon] returnUrl が正しくありません: '+CFG.returnUrl);
+}
+$('back').onclick=function(){openBack();};
+$('back_yes').onclick=goBack;
+$('back_no').onclick=function(){closeBack();$('back').blur();};
+$('backmodal').addEventListener('click',e=>{if(e.target===$('backmodal'))closeBack();});
+
+function sbConf(){   // 接続情報を検査して返す(未設定・不正なら null=端末に保存)
+  const sb=CFG.supabase;
+  if(!sb||typeof sb!=='object')return null;
+  const url=String(sb.url||'').trim().replace(/\/+$/,''),key=String(sb.anonKey||'').trim();
+  if(!url||!key)return null;
+  if(!/^https:\/\//i.test(url)&&!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(url)){
+    if(window.console)console.warn('[dungeon] supabase.json の url は https:// で始めてください');return null;}
+  const t=String(sb.table||'');
+  const cols=(sb.columns&&typeof sb.columns==='object'&&!Array.isArray(sb.columns))?sb.columns:null;
+  return {url,key,table:/^[A-Za-z0-9_]+$/.test(t)?t:'scores',cols};
+}
+function entryUI(){
+  const r=$('regbtn'),c=$('cancelbtn');if(!r||!c)return;
+  r.disabled=busy;c.disabled=busy;r.textContent=busy?'送信中…':'この記録を登録';
+}
+$('regbtn').onclick=()=>submit();
+$('cancelbtn').onclick=()=>{if(st&&st.mode==='entry'&&!busy)toTitle('');};
+// supabase.json の "columns": 既存のテーブルの列名に合わせて送る内容を決める
+//   値は固定の数字/文字、または "{nickname}" "{kills}" "{gold_earned}" "{floor_reached}" "{result}" "{weapon}" "{armor}" "{now}" など
+function mapRec(cols,rec){
+  const all=Object.assign({now:new Date().toISOString()},rec),out={};
+  for(const k of Object.keys(cols)){
+    const v=cols[k];
+    if(typeof v!=='string'){out[k]=v;continue;}
+    const m=v.match(/^\{(\w+)\}$/);
+    if(m){out[k]=all[m[1]]===undefined?null:all[m[1]];}
+    else out[k]=v.replace(/\{(\w+)\}/g,(_,n)=>all[n]===undefined?'':String(all[n]));
+  }
+  return out;
+}
+async function submit(){
+  if(st.mode!=='entry'||busy)return;
+  const nick=($('nick').value||'').trim().slice(0,12);
+  if(!nick){$('entryResult').textContent='名前を入力してください。';return;}
+  $('entryResult').textContent='';
+  try{localStorage.setItem('dungeon:nick',nick);}catch(e){}
+  const rec=Object.assign({nickname:nick},st.rec);
+  const sb=sbConf();
+  if(sb){
+    busy=true;refreshPanel();
+    try{
+      const res=await fetch(sb.url+'/rest/v1/'+sb.table,{
+        method:'POST',
+        headers:{apikey:sb.key,Authorization:'Bearer '+sb.key,'Content-Type':'application/json',Prefer:'return=minimal'},
+        body:JSON.stringify(sb.cols?mapRec(sb.cols,rec):{nickname:rec.nickname,score:rec.score})});
+      if(!res.ok){
+        let why='';try{const j=await res.json();why=j.message||j.hint||'';}catch(_){}
+        throw new Error('HTTP '+res.status+(why?' '+why:''));
+      }
+      toTitle('記録を登録しました。');
+    }catch(e){
+      busy=false;$('entryResult').textContent='登録失敗: '+(e&&e.message?e.message:'通信エラー');refreshPanel();render();
+    }
+  }else{
+    // Supabase未設定: 端末に溜めておく(あとでまとめて送れる)
+    try{const q=JSON.parse(localStorage.getItem('dungeon:outbox')||'[]');q.push(rec);localStorage.setItem('dungeon:outbox',JSON.stringify(q));}catch(e){}
+    if(window.console)console.log('[dungeon] record',rec);
+    toTitle('記録を端末に保存しました(Supabase未設定)。');
+  }
+}
+
+// ===== ショップ =====
+function openShop(){
+  if(here()!=='S'||st.mode!=='explore')return;
+  const sh=shopDef(st.floor);
+  st.mode='shop';
+  const go=()=>{log('「'+((sh.lines&&sh.lines[0])||'いらっしゃい。何にする？')+'」');shopPanel();render();};
+  const vk='v:'+sh.video;
+  if(sh.video&&!st.vid[vk]){st.vid[vk]=1;setPanel([]);render();playVideo(sh.video,go);}else go();
+}
+function buy(price,fn){
+  if(st.gold<price)return;
+  st.gold-=price;fn();save();shopPanel();render();
+}
+function shopPanel(){
+  const L=[];
+  let wi=-1;for(let j=st.wp+1;j<WEAPONS.length;j++)if(WEAPONS[j].shop!==false){wi=j;break;}   // shop:false(ドロップ限定)の武器は売らない
+  const w=wi>=0?WEAPONS[wi]:null,a=ARMORS[st.ar+1];
+  if(w)L.push({t:w.n+' ATK+'+w.a+' '+w.p+'G',off:st.gold<w.p,f:()=>buy(w.p,()=>{st.wp=wi;log(w.n+'を買って装備した。');})});
+  if(a)L.push({t:a.n+' DEF+'+a.d+' '+a.p+'G',off:st.gold<a.p,f:()=>buy(a.p,()=>{st.ar++;log(a.n+'を買って装備した。');})});
+  L.push({t:HN()+' HP+30 12G',off:st.gold<12,f:()=>buy(12,()=>{st.herb++;log(HN()+'を買った。');})});
+  L.push({t:HN2()+' HP+80 40G',off:st.gold<40,f:()=>buy(40,()=>{st.herb2++;log(HN2()+'を買った。');})});
+  const fp=80+30*st.fruit;
+  L.push({t:'命の実 最大HP+15 '+fp+'G',off:st.gold<fp,f:()=>buy(fp,()=>{st.fruit++;st.maxhp+=15;st.hp+=15;log('命の実を食べた。最大HPが15増えた！');})});
+  const ip=10+6*st.floor;
+  L.push({t:'休ませてもらう(全回復) '+ip+'G',off:st.gold<ip||st.hp>=st.maxhp,f:()=>buy(ip,()=>{st.hp=st.maxhp;log('ぐっすり眠って全回復した。');})});
+  L.push({t:'店を出る',f:()=>{st.mode='explore';log('「また来な。」');refreshPanel();render();}});
+  setPanel(L);
+}
+
+// ===== 入力 =====
+document.querySelectorAll('#pad button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    if(!st||st.mode!=='explore')return;
+    const k=b.dataset.k;
+    if(k==='f')mv(0);else if(k==='b')mv(2);else if(k==='sl')mv(3);else if(k==='sr')mv(1);
+    else if(k==='tl')turn(-1);else if(k==='tr')turn(1);
+  });
+});
+addEventListener('keydown',e=>{
+  if(!st)return;
+  if($('backmodal').style.display==='flex'){
+    if(e.key==='Escape'||e.key==='n'||e.key==='N'){e.preventDefault();closeBack();}
+    else if(e.key==='y'||e.key==='Y'){e.preventDefault();goBack();}
+    return;   // Enter は選択中のボタン(最初は「いいえ」)を押す
+  }
+  if($('movie').style.display==='flex'){   // 動画中: Enter/Space/Escで飛ばす
+    if(e.key==='Escape'||e.key==='Enter'||e.key===' '){e.preventDefault();$('vskip').click();}
+    return;
+  }
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.target&&e.target.tagName==='INPUT'){   // ニックネーム入力中はゲーム操作を無効に
+    if(e.key==='Enter'&&st.mode==='entry'){e.preventDefault();submit();}
+    if(e.key==='Escape'&&st.mode==='entry'&&!busy){e.preventDefault();toTitle('');}
+    return;
+  }
+  const k=e.key;
+  if(/^[1-9]$/.test(k)){const b=btns[+k-1];if(b&&!b.off){b.f();e.preventDefault();}return;}
+  if(st.mode==='explore'){
+    let used=true;
+    switch(k){
+      case 'ArrowUp':case 'w':case 'W':mv(0);break;
+      case 'ArrowDown':case 's':case 'S':mv(2);break;
+      case 'ArrowLeft':case 'a':case 'A':turn(-1);break;
+      case 'ArrowRight':case 'd':case 'D':turn(1);break;
+      case 'q':case 'Q':mv(3);break;
+      case 'e':case 'E':mv(1);break;
+      case 'm':case 'M':showMap=!showMap;render();refreshPanel();break;
+      case 'h':case 'H':useHerb(1,false);break;
+      case 'Enter':case ' ':ctxAct();break;
+      default:used=false;
+    }
+    if(used)e.preventDefault();
+  }else if(k==='Enter'||k===' '){
+    const b=btns[0];if(b&&!b.off){b.f();e.preventDefault();}
+  }
+});
+
+// ===== 開始 =====
+function hasSave(){try{return !!localStorage.getItem(SAVE);}catch(e){return false;}}
+function newGame(){
+  try{localStorage.removeItem(SAVE);localStorage.removeItem(FINAL);}catch(e){}
+  st=fresh();loadFloor(1);
+  log('「'+CFG.titleFlat+'」地下'+CFG.floors+'階。最下層を目指せ。');
+  log('途中の商人から装備や'+HN()+'を買える。倒れたらそこで終わりだ。');
+  save();refreshPanel();render();
+}
+function continueGame(){
+  if(!load()){newGame();return;}
+  log('冒険を再開した。(B'+st.floor+'F)');
+  if(st.fight){startBattle(st.fight===2,st.bdef||undefined);return;}   // 戦闘中に中断していたら、その階で再戦
+  refreshPanel();render();
+}
+(async()=>{
+  await loadData();
+  finalizeCfg();
+  preloadImages();preloadBgmFor(0);
+  applyTheme(1);
+  // 起動: 前回の記録が未登録なら登録画面へ、なければスタート画面へ
+  let fin=null;try{fin=localStorage.getItem(FINAL);}catch(e){}
+  let restored=false;
+  if(fin){
+    try{
+      st=fresh();st.rec=JSON.parse(fin);st.mode='entry';
+      applyTheme(num(st.rec.floor_reached,1));
+      log('前回の記録がまだ登録されていません。');
+      $('nick').value=lastNick();refreshPanel();render();restored=true;
+    }catch(e){}
+  }
+  if(!restored)toTitle('');
+  // 深層のちらつき(明るさがときどき落ちる)
+  setInterval(()=>{
+    let nf=1;
+    if(st.mode==='explore'&&TH.dread>=0.4&&Math.random()<0.12)nf=1-Math.random()*0.18*TH.dread;
+    if(nf===flick)return;
+    flick=nf;if(st.mode==='explore')render(true);
+  },150);
+})();
+})();
+</script>
+</body>
+</html>

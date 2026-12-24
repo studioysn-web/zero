@@ -1,0 +1,12 @@
+{
+  "url": "https://gsgtgryjwdqhzzbcbssy.supabase.co",
+  "anonKey": "sb_publishable_yM2UbH1x_AzebIX5WECr-w_-WbVIGrb",
+  "table": "studio_ysn_table",
+  "columns": {
+    "GAMEID": 6,
+    "USERID": "{nickname}",
+    "SCORE": "{score}",
+    "ENTRYTIME": "{now}",
+    "everything": "{everything}"
+  }
+}

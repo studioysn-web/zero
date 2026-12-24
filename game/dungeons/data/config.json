@@ -1,0 +1,33 @@
+{
+  "title": "PALETTE BATTLERS\n邪悪な迷宮",
+  "returnUrl": "../../secondShop/index.html?room=2_21",
+  "floors": 10,
+  "size": 15,
+  "rate": 1,
+  "chests": 1,
+  "lines": true,
+  "boss": {
+    "n":"首領ダイロン","e":"👿","img":"img/dylon.png","bgm":"music/battle04.wav",
+    "lines":["遅かったな…","この惑星地球は、","我らネオ・イクリプスによって支配されるのだ！"],
+    "after":["ぐおぁぁ…！","見事…だ…","だが、ジコーズは既に復活した。","お前は生きて帰る事は出来ない…"],
+    "next": {
+      "n":"ジコーズ","e":"😈","img":"img/zikozu.png","bgm":"music/battle05.wav",
+      "playerlines":["今まで感じたことのない邪悪な力を感じる…","こいつを倒さなければ、地球の平和は守れない！","行くぞ！！"],
+      "after":["ゴゴゴゴ・・・・！！","ジコーズを倒した！"]
+    }
+  },
+
+  "endingVideo": "movie/ending.mp4",
+  "shop": {
+    "n": "商人",
+    "e": "🧙",
+    "img": "img/zodiac.png",
+    "lines": [
+      "いらっしゃい。何にする？"
+    ],
+    "video": "",
+    "bgm": ""
+  },
+  "shops": {},
+  "themes": {}
+}

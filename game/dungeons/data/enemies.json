@@ -1,0 +1,56 @@
+{
+  "1": [
+    {"n":"おとなしいトリ型スプロット","e":"🐦","img":"img/bird1.png","bgm":"music/battle01.wav"},
+    {"n":"プロト・ウサ型スプロット","e":"🐰","img":"img/bunny1.png","bgm":"music/battle01.wav"},
+    {"n":"α型ネコ型スプロット","e":"🐱","img":"img/cat1.png","bgm":"music/battle01.wav"},
+    {"n":"ゴールドスライム","e":"💰","img":"img/phantomgold.png", "rare":0.2, "gold":[400,500]}
+  ],
+  "2": [
+    {"n":"すばしっこいトリ型スプロット","e":"🐦","img":"img/bird2.png","bgm":"music/battle01.wav"},
+    {"n":"ライト・ウサ型スプロット","e":"🐰","img":"img/bunny2.png","bgm":"music/battle01.wav"},
+    {"n":"β型ネコ型スプロット","e":"🐱","img":"img/cat2.png","bgm":"music/battle01.wav"}
+  ],
+  "3": [
+    {"n":"凶暴なトリ型スプロット","e":"🐦","img":"img/bird3.png","bgm":"music/battle01.wav"},
+    {"n":"カスタム・ウサ型スプロット","e":"🐰","img":"img/bunny3.png","bgm":"music/battle01.wav"},
+    {"n":"γ型ネコ型スプロット","e":"🐱","img":"img/cat3.png","bgm":"music/battle01.wav"},
+    {"n":"レッドファントム","e":"👻","img":"img/phantomred.png","hp":60,"atk":12,"weapon":"さくら剣","dropRate":0.75, "rare":0.3, "bgm":"music/battle01.wav", "flee":0.2}
+  ],
+  "4": [
+    {"n":"飢えたトリ型スプロット","e":"🐦","img":"img/bird4.png","bgm":"music/battle01.wav"},
+    {"n":"ブースト・ウサ型スプロット","e":"🐰","img":"img/bunny4.png","bgm":"music/battle01.wav"},
+    {"n":"δ型ネコ型スプロット","e":"🐱","img":"img/cat4.png","bgm":"music/battle01.wav"},
+    {"n":"レッドファントム","e":"👻","img":"img/phantomred.png","hp":60,"atk":12,"weapon":"さくら剣","dropRate":0.85, "rare":0.35, "bgm":"music/battle01.wav", "flee":0.1}
+  ],
+  "5": [
+    {"n":"怒りのトリ型スプロット","e":"🐦","img":"img/bird5.png","bgm":"music/battle01.wav"},
+    {"n":"アサルト・ウサ型スプロット","e":"🐰","img":"img/bunny5.png","bgm":"music/battle01.wav"},
+    {"n":"ε型ネコ型スプロット","e":"🐱","img":"img/cat5.png","bgm":"music/battle01.wav"}
+  ],
+  "6": [
+    {"n":"呪われたトリ型スプロット","e":"🐦","img":"img/bird6.png","bgm":"music/battle01.wav"},
+    {"n":"バーサーク・ウサ型スプロット","e":"🐰","img":"img/bunny6.png","bgm":"music/battle01.wav"},
+    {"n":"ζ型ネコ型スプロット","e":"🐱","img":"img/cat6.png","bgm":"music/battle01.wav"}
+  ],
+  "7": [
+    {"n":"腐ったトリ型スプロット","e":"🐦","img":"img/bird7.png","bgm":"music/battle01.wav"},
+    {"n":"デストロイ・ウサ型スプロット","e":"🐰","img":"img/bunny7.png","bgm":"music/battle01.wav"},
+    {"n":"θ型ネコ型スプロット","e":"🐱","img":"img/cat7.png","bgm":"music/battle01.wav"}
+  ],
+  "8": [
+    {"n":"アンデッド・トリ型スプロット","e":"🐦","img":"img/bird8.png","bgm":"music/battle01.wav"},
+    {"n":"オーバードライブ・ウサ型スプロット","e":"🐰","img":"img/bunny8.png","bgm":"music/battle01.wav"},
+    {"n":"Φ型ネコ型スプロット","e":"🐱","img":"img/cat8.png","bgm":"music/battle01.wav"},
+    {"n":"シルバーファントム","e":"😈","img":"img/phantomsilver.png","hp":220,"atk":30,"weapon":"SAW SWORD","dropRate":0.7, "rare":0.2, "bgm":"music/battle01.wav", "flee":0.3}
+  ],
+  "9": [
+    {"n":"荒れ狂うトリ型スプロット","e":"🐦","img":"img/bird9.png","bgm":"music/battle01.wav"},
+    {"n":"Ψ型ネコ型スプロット","e":"🐱","img":"img/cat9.png","bgm":"music/battle01.wav"},
+    {"n":"シルバーファントム","e":"😈","img":"img/phantomsilver.png","hp":220,"atk":30,"weapon":"SAW SWORD","dropRate":0.8, "rare":0.15, "bgm":"music/battle01.wav", "flee":0.3}
+  ],
+  "10": [
+    {"n":"終焉を告げるトリ型スプロット","e":"🐦","img":"img/bird10.png","bgm":"music/battle01.wav"},
+    {"n":"Ω型ネコ型スプロット","e":"🐱","img":"img/cat10.png","bgm":"music/battle01.wav"},
+    {"n":"シルバーファントム","e":"😈","img":"img/phantomsilver.png","hp":220,"atk":30,"weapon":"SAW SWORD","dropRate":0.85, "rare":0.1, "bgm":"music/battle01.wav", "flee":0.3}
+  ]
+}

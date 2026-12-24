@@ -133,7 +133,7 @@ const shelf=(()=>{
 
   // ===== 2_11 ゲームコーナー(画像 1024×683 上のピクセル座標) =====
   const GAME="https://studioysn-web.github.io/zero/game/";
-  const RANKING_URL="../../gameRanking.html";   // 奥の大モニター。リンク先が違う場合はここだけ直す
+  const RANKING_URL="../../zero/gameRanking.html";   // 奥の大モニター。リンク先が違う場合はここだけ直す
   const spot=(x1,y1,x2,y2,label,href)=>({x:x1,y:y1,w:x2-x1,h:y2-y1,label:label,href:href});
   SPOTS["2_11"].push(
     spot(537,87,807,265,"ゲームランキング",RANKING_URL),                                   // 大モニター

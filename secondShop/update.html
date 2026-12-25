@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>活動状況 | studio Y.S.N いぐ商店 2号</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:clamp(20px,5vw,48px) 16px;color:#eaf6ff;background:#07142e;font-family:"Helvetica Neue",Arial,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;font-size:clamp(13px,3.6vw,16px);line-height:1.8}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(rgba(3,10,26,.55),rgba(3,10,26,.85)),url("img/phantomblue.png") center/cover #07142e}
+main{max-width:680px;margin:0 auto}
+header{border-bottom:1px solid rgba(143,211,255,.5);padding-bottom:12px;margin-bottom:24px}
+h1{margin:0;font-size:1.6em;font-weight:600;letter-spacing:.28em}
+header p{margin:0;font-size:.8em;letter-spacing:.16em;color:#8fd3ff}
+ul{list-style:none;margin:0;padding:0}
+li{background:rgba(6,20,45,.75);border:1px solid rgba(143,211,255,.3);border-left:3px solid #4fc3ff;padding:14px 18px;margin-bottom:14px}
+time{font-size:.85em;letter-spacing:.14em;color:#8fd3ff}
+li p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+li.latest time{color:#ff8fc7;font-weight:bold}   /* 一番新しい日付はピンク */
+#msg{text-align:center}
+.back{display:block;width:max-content;margin:32px auto 0;padding:8px 24px;border:1px solid rgba(143,211,255,.6);color:#eaf6ff;background:rgba(6,20,45,.75);text-decoration:none;letter-spacing:.12em}
+.back:hover{background:rgba(40,130,220,.45)}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>NEWS</h1><p>活動状況 ─ studio Y.S.N いぐ商店 2号</p></header>
+  <p id="msg">読み込み中…</p>
+  <ul id="list"></ul>
+  <a class="back" href="index.html?room=2_00">お店の入口へもどる</a>
+</main>
+<script>
+const msg=document.getElementById("msg"),list=document.getElementById("list");
+// "2026-12-26" や "2026/1/5" を並べ替え用の数値にする
+const key=d=>{const [y,m,day]=String(d).split(/[-\/.]/).map(Number);return y*10000+m*100+day;};
+fetch("update.json",{cache:"no-store"})
+ .then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})
+ .then(items=>{
+  items.sort((a,b)=>key(b.date)-key(a.date));
+  for(const item of items){
+   const li=document.createElement("li"),t=document.createElement("time"),p=document.createElement("p");
+   t.textContent=item.date;t.dateTime=String(item.date).replace(/[\/.]/g,"-");
+   p.textContent=item.text;
+   if(key(item.date)===key(items[0].date))li.className="latest";
+   li.append(t,p);list.appendChild(li);
+  }
+  msg.textContent=items.length?"":"お知らせはまだありません。";
+ })
+ .catch(e=>{console.warn(e);msg.textContent="お知らせを読み込めませんでした。";});
+</script>
+</body>
+</html>

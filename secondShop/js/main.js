@@ -14,6 +14,17 @@ const img=document.getElementById('img');
 for(const id of["label","music"]){const e=document.getElementById(id);if(e)e.remove();}
 // ボタンの基本位置(style.css の transform と同じ)。部屋ごとの shift([横,縦] ボタン何個分)を足して動かす
 const BASE={forward:"translate(-50%,-50%)",left:"translateY(-50%)",right:"translateY(-50%)",back:"translateX(-50%)",cave:"translate(-50%,-50%)"};
+// 画面に表示される写真の大きさに合わせた、ボタンの縮小率(PCは1、スマホは最小0.6)
+const uiScale=()=>Math.max(.6,Math.min(1,Math.min(innerWidth,innerHeight*1.5)/1000));
+function placeButtons(){
+ const r=rooms[cur],k=uiScale();
+ document.documentElement.style.setProperty("--ui",k);
+ for(const id in BASE){
+  const s=(r.shift&&r.shift[id])||[0,0];
+  document.getElementById(id).style.transform=BASE[id]+" translate("+(s[0]*k*100)+"%,"+(s[1]*k*100)+"%) scale("+k+")";
+ }
+}
+addEventListener("resize",placeButtons);
 function render(){
  const r=rooms[cur];
  for(const d of["forward","left","right","back"]){
@@ -21,10 +32,7 @@ function render(){
  }
  document.getElementById("cave").style.display=r.cave?"block":"none";
  if(r.door){const f=document.getElementById("forward");f.style.left=r.door[0]+"%";f.style.top=r.door[1]+"%";}
- for(const id in BASE){
-  const s=(r.shift&&r.shift[id])||[0,0];
-  document.getElementById(id).style.transform=BASE[id]+" translate("+(s[0]*100)+"%,"+(s[1]*100)+"%)";
- }
+ placeButtons();
  shelf.refresh();
  try{history.replaceState(null,"",location.pathname+"?room="+cur);}catch(e){}
 }
@@ -64,7 +72,7 @@ tryPlay();
 ["pointerdown","keydown","touchstart"].forEach(t=>addEventListener(t,tryPlay,true));
 {
  const st=document.createElement("style");
- st.textContent="#musicBtn{position:fixed;right:16px;bottom:16px;left:auto;top:auto;z-index:6;padding:10px 16px;font-size:16px;transform:none}";
+ st.textContent="#musicBtn{position:fixed;right:16px;bottom:16px;left:auto;top:auto;z-index:6;padding:10px 16px;font-size:16px;transform:scale(var(--ui,1));transform-origin:right bottom}";
  document.head.appendChild(st);
  const b=document.createElement("button");b.id="musicBtn";b.className="btn";b.type="button";
  const upd=()=>{b.textContent=musicOn?"♪ 音楽 ON":"♪ 音楽 OFF";};
@@ -94,7 +102,7 @@ const shelf=(()=>{
   // 背表紙の位置: 2_10.jpg 上のピクセル座標（画像は 1920×1280）
   // 部屋ごとの画像サイズ(座標を測った画像のピクセル数)
   const SHOP_ROOM="2_40";   // グッズ店(黒い大理石の部屋)の部屋番号
-  const DIM={"2_10":[1920,1280],"2_11":[1024,683],"2_22":[1297,768],[SHOP_ROOM]:[1920,1280]};
+  const DIM={"2_00":[1200,787],"2_10":[1920,1280],"2_11":[1024,683],"2_22":[1297,768],[SHOP_ROOM]:[1920,1280]};
   const NEW_URL="https://ncode.syosetu.com/n2663mz/";
   const STEP=(a,s,n)=>Array.from({length:n+1},(_,i)=>+(a+s*i).toFixed(1));
   // xs=背表紙の境目x / t=[左端の上辺y, 右端の上辺y] / b=[左端の下辺y, 右端の下辺y]
@@ -107,7 +115,7 @@ const shelf=(()=>{
     {first:0, xs:NEW_XS, t:[290,232], b:[426,402]},             // 右 上の段 0〜14巻
     {first:15,xs:NEW_XS, t:[462,450], b:[592,612]}              // 右 下の段 15〜29巻
   ];
-  const SPOTS={"2_10":[],"2_11":[],"2_22":[],[SHOP_ROOM]:[]};
+  const SPOTS={"2_00":[],"2_10":[],"2_11":[],"2_22":[],[SHOP_ROOM]:[]};
   const lerp=(a,b,k)=>a+(b-a)*k;
   function rowSpots(r,make){
     const x0=r.xs[0],x1=r.xs[r.xs.length-1],cnt=r.xs.length-1;
@@ -173,6 +181,13 @@ const shelf=(()=>{
     spot(786,494,1014,650,"組立プラモ",MS+"178512")
   );
 
+  // ===== 2_00 入口の立て看板(画像 1200×787 上のピクセル座標): お知らせの小窓を開く =====
+  SPOTS["2_00"].push(
+    Object.assign(spot(303,603,415,765,"お知らせ看板"),{action:()=>openBoard()})
+  );
+  const GREETING_URL="img/greeting.png";   // ご挨拶
+  const UPDATE_URL="update.html";          // 活動状況
+
   const css=document.createElement("style");
   css.textContent=`
 #hsLayer{position:fixed;left:0;top:0;width:0;height:0;z-index:5;pointer-events:none;display:none}
@@ -188,12 +203,38 @@ const shelf=(()=>{
 #hsMenu a:hover{background:#ff7eb9;color:#111}
 #hsOverlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);justify-content:center;align-items:center;z-index:9999}
 #hsOverlay img{max-width:65%;max-height:92vh;height:auto;display:block;cursor:pointer;user-select:none;-webkit-user-select:none}
+#bdBack{display:none;position:fixed;inset:0;z-index:40;background:rgba(2,6,16,.7);justify-content:center;align-items:center}
+#bdBox{position:relative;width:calc(320px * max(.7,var(--ui,1)));font-size:calc(16px * max(.7,var(--ui,1)));box-sizing:border-box;padding:1.8em 1.5em 1.5em;color:#eaf6ff;background:linear-gradient(rgba(4,12,30,.55),rgba(4,12,30,.8)),url("img/phantomblue.png") center/cover #07142e;border:1px solid rgba(120,200,255,.6);border-top:3px solid #4fc3ff;box-shadow:0 0 30px rgba(40,140,255,.35),0 16px 40px rgba(0,0,0,.6);font-family:"Helvetica Neue",Arial,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;animation:bdIn .25s ease-out}
+@keyframes bdIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#bdBox h2{margin:0;font-size:1.15em;font-weight:600;letter-spacing:.28em}
+#bdBox p{margin:.2em 0 1.2em;font-size:.7em;letter-spacing:.2em;color:#8fd3ff}
+#bdBox a{display:flex;justify-content:space-between;margin-top:.8em;padding:.8em 1em;font-size:.95em;letter-spacing:.12em;text-decoration:none;color:#eaf6ff;background:rgba(6,20,45,.65);border:1px solid rgba(143,211,255,.45);transition:background .2s,border-color .2s}
+#bdBox a::after{content:"›";color:#4fc3ff}
+#bdBox a:hover,#bdBox a:focus-visible{background:rgba(40,130,220,.45);border-color:#8fd3ff}
+#bdClose{position:absolute;right:.4em;top:.4em;width:2em;height:2em;padding:0;border:0;background:none;color:#8fd3ff;font-size:1.1em;cursor:pointer}
+@media(prefers-reduced-motion:reduce){#bdBox{animation:none}}
 @media(max-width:768px){#hsMenu{width:110px}#hsMenu a{font-size:10px;padding:3px 5px}.hs::after{font-size:11px;padding:4px 8px}#hsOverlay img{max-width:92%}}`;
   document.head.appendChild(css);
   const layer=document.createElement("div");layer.id="hsLayer";document.body.appendChild(layer);
   const menu=document.createElement("div");menu.id="hsMenu";document.body.appendChild(menu);
   const ov=document.createElement("div");ov.id="hsOverlay";ov.innerHTML='<img alt="詳細">';document.body.appendChild(ov);
   const ovImg=ov.firstChild;
+
+  // --- 立て看板の小窓 ---
+  const board=document.createElement("div");board.id="bdBack";
+  board.innerHTML='<div id="bdBox" role="dialog" aria-modal="true" aria-labelledby="bdTitle"><button type="button" id="bdClose" aria-label="閉じる">×</button><h2 id="bdTitle">INFORMATION</h2><p>studio Y.S.N いぐ商店 2号</p><a href="'+GREETING_URL+'">ご挨拶</a><a href="'+UPDATE_URL+'">活動状況</a></div>';
+  document.body.appendChild(board);
+  const boardOpen=()=>board.style.display==="flex";
+  function openBoard(){board.style.display="flex";}
+  function closeBoard(){board.style.display="none";}
+  board.addEventListener("click",e=>{if(e.target===board||e.target.id==="bdClose")closeBoard();});
+  // 小窓を開いている間は矢印キーで部屋が動かないようにする。Esc で閉じる
+  addEventListener("keydown",e=>{
+    if(!boardOpen())return;
+    if(e.key==="Escape")closeBoard();
+    else if(!e.key.startsWith("Arrow"))return;
+    e.stopPropagation();e.preventDefault();
+  },true);
 
   // 画像が画面のどこに表示されているか(object-fit: cover/contain でも合うように計算する)
   const frac=(v,free)=>{
@@ -276,7 +317,7 @@ const shelf=(()=>{
 
   // --- 部屋が変わるたびに作り直す(render() から呼ぶ) ---
   function refresh(){
-    closeMenu();layer.innerHTML="";
+    closeMenu();closeBoard();layer.innerHTML="";
     list=SPOTS[cur]||[];
     list.forEach(s=>{
       const d=document.createElement("div");
@@ -288,6 +329,7 @@ const shelf=(()=>{
       d.addEventListener("click",e=>{
         e.stopPropagation();
         if(s.href){location.href=s.href;return;}
+        if(s.action){s.action();return;}
         if(!s.menu)return;
         if(openEl===d)closeMenu();else openMenu(d,s);
       });

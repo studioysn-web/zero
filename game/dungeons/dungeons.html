@@ -11,6 +11,9 @@ html,body{margin:0;background:var(--bg);color:var(--g)}
 body{font-family:"MS Gothic","Osaka-Mono","Noto Sans Mono CJK JP","Hiragino Kaku Gothic ProN",monospace;display:flex;justify-content:center;min-height:100vh;-webkit-text-size-adjust:100%}
 #app{width:100%;max-width:560px;padding:10px 10px 24px}
 #head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--gd);padding-bottom:4px;margin-bottom:8px}
+#hl{display:flex;align-items:center;gap:8px;min-width:0}
+#logo{display:flex;flex:none;line-height:0}
+#logo img{height:22px;width:auto;display:block}
 #title{font-size:clamp(13px,4vw,18px);letter-spacing:.1em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #hr{display:flex;align-items:center;gap:10px}
 #back{padding:2px 9px;font-size:14px;line-height:1.6}
@@ -60,7 +63,7 @@ button:disabled{opacity:.3;cursor:default}
 </head>
 <body>
 <div id="app">
-  <div id="head"><span id="title"></span><span id="hr"><span id="floor"></span><button id="back" title="現実へ戻る" aria-label="現実へ戻る">戻る</button><button id="snd" aria-label="音楽のオン/オフ" title="音楽のオン/オフ">♪</button></span></div>
+  <div id="head"><span id="hl"><span id="title"></span><a id="logo" target="_blank" rel="noopener" style="display:none"><img alt="studio Y.S.N"></a></span><span id="hr"><span id="floor"></span><button id="back" title="現実へ戻る" aria-label="現実へ戻る">戻る</button><button id="snd" aria-label="音楽のオン/オフ" title="音楽のオン/オフ">♪</button></span></div>
   <div id="view"><canvas id="cv" width="480" height="360"></canvas><canvas id="mm" width="128" height="128"></canvas></div>
   <div id="stat"></div>
   <div id="log"></div>
@@ -113,7 +116,8 @@ window.DUNGEON_CONFIG = {
 (()=>{
 'use strict';
 const INLINE=window.DUNGEON_CONFIG||{};
-const DEF={seed:null,floors:10,size:15,rate:1,title:'迷宮',chests:1,returnUrl:'../secondShop/index.html'};
+const DEF={seed:null,floors:10,size:15,rate:1,title:'迷宮',chests:1,returnUrl:'../secondShop/index.html',
+  logo:{img:'img/studioysn.png',url:'https://studioysn-web.github.io/zero/secondShop/index.html',h:22}};
 const CFG=Object.assign({},DEF);
 const qs=new URLSearchParams(location.search);
 const $=id=>document.getElementById(id);
@@ -173,6 +177,16 @@ function finalizeCfg(){
   SAVE='dungeon:'+CFG.seed+':'+CFG.floors+':'+CFG.size;
   FINAL=SAVE+':final';
   $('title').textContent=CFG.titleLines[0];
+  {  // タイトル右のロゴ: config.json の "logo":{"img","url","h"}。"logo":false で非表示。画像が読めなければ出さない
+    const lg=CFG.logo===false?null:Object.assign({},DEF.logo,(CFG.logo&&typeof CFG.logo==='object')?CFG.logo:{}),a=$('logo');
+    if(lg&&lg.img){
+      const img=a.querySelector('img');
+      img.style.height=Math.max(10,Math.min(48,Math.round(num(+lg.h,22))))+'px';
+      img.onload=()=>{a.style.display='flex';};img.onerror=()=>{a.style.display='none';};
+      img.src=String(lg.img);
+      let u=String(lg.url||'');try{const t=new URL(u,location.href);if(/^https?:$/.test(t.protocol))a.href=t.href;else a.removeAttribute('href');}catch(e){a.removeAttribute('href');}
+    }
+  }
   document.title=CFG.titleFlat;
 }
 

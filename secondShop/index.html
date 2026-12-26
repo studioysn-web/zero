@@ -1,22 +1,43 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>studio Y.S.N 2号店｜部屋と洞窟を探索するページ</title>
-<meta name="description" content="studio Y.S.N 2号店は、矢印ボタンで部屋を移動し、洞窟へも進める探索型のページです。音楽も楽しめます。">
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>いぐ商店｜studio Y.S.N 2号店｜部屋と洞窟の探索</title>
+<meta name="description" content="いぐ商店（studio Y.S.N 2号店）は、矢印ボタンで部屋を移動し、洞窟へも進める探索型のページです。好きな音楽を流しながら楽しめます。">
 <link rel="canonical" href="https://studioysn-web.github.io/zero/secondShop/">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="いぐ商店">
+<meta property="og:title" content="いぐ商店｜studio Y.S.N 2号店">
+<meta property="og:description" content="部屋と洞窟を探索するページです。好きな音楽を流しながら楽しめます。">
+<meta property="og:url" content="https://studioysn-web.github.io/zero/secondShop/">
+<meta property="og:image" content="https://studioysn-web.github.io/zero/secondShop/img/2_00.jpg">
+<meta name="twitter:card" content="summary_large_image">
+
 <link rel="stylesheet" href="css/style.css">
-</head><body>
-<div id="view"><img id="img" src="img/2_00.jpg" alt="studio Y.S.N 2号店の探索画面"></div>
-<button class="btn" id="forward">▲ 奥へ</button>
-<button class="btn" id="left">◀ 左へ</button>
-<button class="btn" id="right">右へ ▶</button>
-<button class="btn" id="cave">▲ 洞窟へ</button>
-<button class="btn" id="back">▼ 戻る</button>
+</head>
+<body>
+<div id="view"><img id="img" src="img/2_00.jpg" alt="いぐ商店（studio Y.S.N 2号店）の探索画面"></div>
+
+<button type="button" class="btn" id="forward">▲ 奥へ</button>
+<button type="button" class="btn" id="left">◀ 左へ</button>
+<button type="button" class="btn" id="right">右へ ▶</button>
+<button type="button" class="btn" id="cave">▲ 洞窟へ</button>
+<button type="button" class="btn" id="back">▼ 戻る</button>
 <div id="label"></div>
-<div id="music">♪ 音楽（mp4 / mp3）<br><input type="file" id="file" accept="audio/*,video/mp4,.mp4,.mp3,.m4a,.ogg,.wav">
-<audio id="audio" loop controls style="display:block;margin-top:6px;width:240px"></audio></div>
+
+<div id="music">♪ 音楽（mp4 / mp3）<br>
+<input type="file" id="file" aria-label="音楽ファイルを選ぶ" accept="audio/*,video/mp4,.mp4,.mp3,.m4a,.ogg,.wav">
+<audio id="audio" loop controls style="display:block;margin-top:6px;width:240px"></audio>
+</div>
+
 <details style="position:fixed;top:8px;right:8px;z-index:100;max-width:260px;padding:6px 10px;background:rgba(0,0,0,.75);color:#fff;font-size:14px;border-radius:6px">
-<summary>このサイトについて</summary>
-<h1 style="font-size:16px">studio Y.S.N 2号店</h1>
-<p>矢印ボタンで部屋を移動して探索するページです。奥や左右、洞窟へと進めます。お手持ちの音楽ファイル（mp4 / mp3など）を選ぶと、流しながら楽しめます。</p>
+<summary>いぐ商店について</summary>
+<h1 style="font-size:16px">いぐ商店（studio Y.S.N 2号店）</h1>
+<p>いぐ商店は、矢印ボタンで部屋を移動して探索するページです。奥や左右、洞窟へと進めます。お手持ちの音楽ファイル（mp4 / mp3など）を選ぶと、流しながら楽しめます。</p>
 </details>
+
 <script src="js/main.js"></script>
-</body></html>
+</body>
+</html>

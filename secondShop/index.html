@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>いぐ商店｜studio Y.S.N 2号店｜部屋と洞窟の探索</title>
-<meta name="description" content="いぐ商店（studio Y.S.N 2号店）は、矢印ボタンで部屋を移動し、洞窟へも進める探索型のページです。好きな音楽を流しながら楽しめます。">
+<title>いぐ商店｜studio Y.S.N 2号店｜部屋と迷宮の探索</title>
+<meta name="description" content="いぐ商店（studio Y.S.N 2号店）は、矢印ボタンで部屋を移動し、迷宮へも進める探索型のページです。好きな音楽を流しながら楽しめます。">
 <link rel="canonical" href="https://studioysn-web.github.io/zero/secondShop/">
 
 <meta property="og:type" content="website">
@@ -32,12 +32,39 @@
 <audio id="audio" loop controls style="display:block;margin-top:6px;width:240px"></audio>
 </div>
 
-<details style="position:fixed;top:8px;right:8px;z-index:100;max-width:260px;padding:6px 10px;background:rgba(0,0,0,.75);color:#fff;font-size:14px;border-radius:6px">
-<summary>いぐ商店について</summary>
+<details style="position:fixed;bottom:8px;right:8px;z-index:100;max-width:260px;padding:4px 9px;background:rgba(0,0,0,.5);color:#fff;font-size:13px;border-radius:14px">
+<summary style="list-style:none;cursor:pointer;text-align:right" aria-label="いぐ商店について">ⓘ</summary>
 <h1 style="font-size:16px">いぐ商店（studio Y.S.N 2号店）</h1>
-<p>いぐ商店は、矢印ボタンで部屋を移動して探索するページです。奥や左右、洞窟へと進めます。お手持ちの音楽ファイル（mp4 / mp3など）を選ぶと、流しながら楽しめます。</p>
+<p>いぐ商店は、矢印ボタンで部屋を移動して探索するページです。奥や左右、迷宮へと進めます。お手持ちの音楽ファイル（mp4 / mp3など）を選ぶと、流しながら楽しめます。</p>
 </details>
 
+<div id="counter" style="position:fixed;top:8px;left:8px;z-index:100;padding:6px 14px;background:linear-gradient(135deg,#ff6fb5,#8a6bff);color:#fff;font-size:13px;font-weight:bold;letter-spacing:.05em;border-radius:999px;box-shadow:0 3px 10px rgba(0,0,0,.35)">🗝️ あなたは <span id="count" style="font-size:18px">--</span> 人目の探検者</div>
+
 <script src="js/main.js"></script>
+<script>
+(async () => {
+  const URL_BASE = 'https://gsgtgryjwdqhzzbcbssy.supabase.co'; // SupabaseのURL
+  const KEY = 'sb_publishable_yM2UbH1x_AzebIX5WECr-w_-WbVIGrb';      // publishableキー
+  const el = document.getElementById('count');
+
+  // 同じタブでの再読み込みは数えない
+  const saved = sessionStorage.getItem('visitCount');
+  if (saved) { el.textContent = saved; return; }
+
+  try {
+    const res = await fetch(`${URL_BASE}/rest/v1/rpc/count_visit`, {
+      method: 'POST',
+      headers: { apikey: KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_page: 'secondShop' })
+    });
+    if (!res.ok) throw new Error(res.status);
+    const n = await res.json();
+    el.textContent = n;
+    sessionStorage.setItem('visitCount', n);
+  } catch (e) {
+    console.error(e);
+  }
+})();
+</script>
 </body>
 </html>

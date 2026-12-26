@@ -1,10 +1,10 @@
 const rooms={
 "2_00":{name:"入口",forward:"2_10",door:[50,55]},
-"2_10":{name:"入口から最初の部屋",left:"2_11",forward:"2_20",back:"2_00",door:[40,40],shift:{forward:[0,2],left:[0,2]}},  // 奥へ・左へボタンを2個分下へ
-"2_11":{name:"左隣の部屋",right:"2_10",shift:{right:[0,1.5]}},   // 右へボタンを1.5個分下へ
-"2_20":{name:"奥の部屋",left:"2_21",right:"2_22",forward:"2_30",back:"2_10",door:[46,68]},
+"2_10":{name:"入口から最初の部屋",left:"2_11",forward:"2_20",back:"2_00",door:[40,44],shift:{forward:[0,2],left:[0,2]}},  // 奥へ・左へボタンを2個分下へ
+"2_11":{name:"左隣の部屋",right:"2_10",shift:{right:[-0.8,2.5]}},   // 右へボタンを1.5個分下へ
+"2_20":{name:"奥の部屋",left:"2_21",right:"2_22",forward:"2_30",back:"2_10",door:[50,55]},
 "2_21":{name:"左の部屋",right:"2_20",cave:true,shift:{cave:[1,0]}},      // 洞窟へボタンをボタン1個分右へ
-"2_22":{name:"右の部屋",left:"2_20",shift:{left:[0,4]}},              // 左ボタンを左へ1.8個分、下へ3個分
+"2_22":{name:"右の部屋",left:"2_20",shift:{left:[0,3]}},              // 左ボタンを左へ1.8個分、下へ3個分
 "2_30":{name:"奥の通路",forward:"2_40",back:"2_20",door:[50,60]},
 "2_40":{name:"奥の部屋",back:"2_30"}
 };
@@ -18,10 +18,25 @@ const BASE={forward:"translate(-50%,-50%)",left:"translateY(-50%)",right:"transl
 const uiScale=()=>Math.max(.6,Math.min(1,Math.min(innerWidth,innerHeight*1.5)/1000));
 function placeButtons(){
  const r=rooms[cur],k=uiScale();
+ const view=document.getElementById("view")||document.documentElement;
+ const ratio=Math.min(1,view.clientWidth/1000);   // ずらす幅は写真の大きさに比例させる
  document.documentElement.style.setProperty("--ui",k);
  for(const id in BASE){
-  const s=(r.shift&&r.shift[id])||[0,0];
-  document.getElementById(id).style.transform=BASE[id]+" translate("+(s[0]*k*100)+"%,"+(s[1]*k*100)+"%) scale("+k+")";
+  const el=document.getElementById(id),s=(r.shift&&r.shift[id])||[0,0];
+  let x=s[0]*el.offsetWidth*ratio,y=s[1]*el.offsetHeight*ratio;
+  // 端から固定pxで置いているボタン(左右・戻る)は、端との距離も写真に合わせて縮める
+  const inset=(edge,size)=>(edge+size/2)*(1-ratio);
+  if(id==="left")x-=inset(20,el.offsetWidth);
+  if(id==="right")x+=inset(20,el.offsetWidth);
+  if(id==="back")y+=inset(24,el.offsetHeight);
+  const apply=()=>{el.style.transform=BASE[id]+" translate("+x+"px,"+y+"px) scale("+k+")";};
+  apply();
+  if(el.style.display==="none"||!view.contains(el))continue;
+  // 写真の外にはみ出すボタンは、内側に戻す
+  const v=view.getBoundingClientRect(),b=el.getBoundingClientRect(),m=4;
+  const dx=Math.max(0,v.left+m-b.left)-Math.max(0,b.right-v.right+m);
+  const dy=Math.max(0,v.top+m-b.top)-Math.max(0,b.bottom-v.bottom+m);
+  if(dx||dy){x+=dx;y+=dy;apply();}
  }
 }
 addEventListener("resize",placeButtons);

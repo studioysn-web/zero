@@ -761,6 +761,8 @@ function synthSE(kind){
   switch(kind){
   case 'hit':       // ドガッ(ダメージを受けた)
     tn(a,out,t,'sine',170,38,.3,1);nz(a,out,t,.18,'lowpass',2200,300,.9);break;
+  case 'wall':      // ゴンッ(壁にぶつかった・ファイルが無いときの代わり)
+    tn(a,out,t,'sine',120,45,.16,.9);nz(a,out,t,.08,'lowpass',900,200,.5);break;
   case 'punch':     // ドスッ
     tn(a,out,t,'sine',150,45,.22,1);nz(a,out,t,.12,'lowpass',2500,250,.9);tn(a,out,t,'square',300,100,.05,.3);break;
   case 'wound':     // ザシュッ(重い)
@@ -789,11 +791,14 @@ function synthSE(kind){
   }
 }
 // 効果音: 武器の se(ファイル) → bgm.json の se.<エフェクト名> / se.attack → 内蔵の合成音
+const DEF_WALL_SE='music/kabedon.wav';
+let lastWall=0;
 function playSE(kind){
   if(bgmMuted)return;
   let k=kind,f;
   if(kind==='attack'){const w=WEAPONS[st.wp]||{};k=curFx();const se=(CFG.bgm||{}).se||{};f=w.se||se[k]||se.attack;}
   else f=((CFG.bgm||{}).se||{})[kind];
+  if(f===undefined&&kind==='wall')f=DEF_WALL_SE;   // bgm.json の se.wall を省略したときの標準("none" で無音)
   if(f&&f!=='none'){
     try{const el=new Audio(f);el.volume=Math.min(1,bgmVol()+0.3);const pr=el.play();if(pr&&pr.catch)pr.catch(()=>synthSE(k));el.onerror=()=>synthSE(k);return;}catch(e){}
   }
@@ -984,7 +989,8 @@ function ctxAct(){
 
 // ===== 探索 =====
 function stepTo(nx,ny){
-  if(st.mode!=='explore'||tile(nx,ny))return;
+  if(st.mode!=='explore')return;
+  if(tile(nx,ny)){const n=Date.now();if(n-lastWall>220){lastWall=n;playSE('wall');}return;}   // 壁ドン
   st.x=nx;st.y=ny;st.steps++;
   const sp=here(),ev=evAt(st.x,st.y);
   if(sp==='D')log(st.floor===CFG.floors?'禍々しい気配…最深部の扉だ。':'下り階段がある。');
@@ -1472,6 +1478,7 @@ function continueGame(){
   await loadData();
   finalizeCfg();
   preloadImages();preloadBgmFor(0);
+  try{const w=((CFG.bgm||{}).se||{}).wall;const src=w===undefined?DEF_WALL_SE:w;if(src&&src!=='none'){const el=new Audio();el.preload='auto';el.src=src;}}catch(e){}
   applyTheme(1);
   // 起動: 前回の記録が未登録なら登録画面へ、なければスタート画面へ
   let fin=null;try{fin=localStorage.getItem(FINAL);}catch(e){}

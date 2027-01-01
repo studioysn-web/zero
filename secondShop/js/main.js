@@ -1,10 +1,10 @@
 const rooms={
 "2_00":{name:"入口",forward:"2_10",door:[50,55]},
 "2_10":{name:"入口から最初の部屋",left:"2_11",forward:"2_20",back:"2_00",door:[40,44],shift:{forward:[0,2],left:[0,2]}},  // 奥へ・左へボタンを2個分下へ
-"2_11":{name:"左隣の部屋",right:"2_10",shift:{right:[-0.8,2.5]}},   // 右へボタンを1.5個分下へ
+"2_11":{name:"左隣の部屋",right:"2_10",shift:{right:[0,1.5]}},   // 右へボタンを1.5個分下へ
 "2_20":{name:"奥の部屋",left:"2_21",right:"2_22",forward:"2_30",back:"2_10",door:[50,55]},
 "2_21":{name:"左の部屋",right:"2_20",cave:true,shift:{cave:[1,0]}},      // 洞窟へボタンをボタン1個分右へ
-"2_22":{name:"右の部屋",left:"2_20",shift:{left:[0,3]}},              // 左ボタンを左へ1.8個分、下へ3個分
+"2_22":{name:"右の部屋",left:"2_20",shift:{left:[-1.8,3]}},              // 左ボタンを左へ1.8個分、下へ3個分
 "2_30":{name:"奥の通路",forward:"2_40",back:"2_20",door:[50,60]},
 "2_40":{name:"奥の部屋",back:"2_30"}
 };
@@ -353,6 +353,13 @@ const shelf=(()=>{
     layout();
   }
   img.addEventListener("load",layout);
+  // X などのアプリ内ブラウザは、ヘッダの出し入れで resize なしに写真が動くことがあるので、毎フレーム位置を確認して追いかける
+  let lastBox="";
+  (function follow(){
+    const b=img.getBoundingClientRect(),key=[b.left,b.top,b.width,b.height].map(Math.round).join(",");
+    if(key!==lastBox){lastBox=key;closeMenu();layout();placeButtons();}
+    requestAnimationFrame(follow);
+  })();
   addEventListener("resize",()=>{closeMenu();layout();});
 
   // --- 位置合わせ用(?room=2_10&debug=1 のときだけ有効) ---
